@@ -30,7 +30,7 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), except that borrow endpoints require a Pro key per the changelog (see [Borrowing](/concepts/borrowing)). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), including borrow. Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
 - **No key, v2 endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. You can pay per request with USDC on Base instead of using a key. See [x402](/ai-agents/x402).
 - **No key, beta, alpha and vault NRT (`/v2/nrt/*`) endpoints:** these need an API key; they are not offered over x402. Exceptions: borrow endpoints (`/v2/borrow/*`, and the old beta-prefixed borrow URLs) and `POST /beta/advanced-analytics` return a 402 x402 offer.
 - **Invalid key:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.

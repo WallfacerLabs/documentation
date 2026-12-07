@@ -2,7 +2,7 @@
 
 > REST API for DeFi vault data (APY, TVL, Reputation Score), wallet portfolios and unsigned, ready-to-sign vault transactions across 22 EVM networks, and lending/borrow markets (v2, stable), plus Solana and other features in beta/alpha. Also a hosted MCP server and keyless x402 pay-per-request access.
 
-Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~100k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
+Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~101k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
 
 Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/rules-for-agents.md), [API conventions](https://docs.vaults.fyi/api-reference/conventions.md)):
 

@@ -2,7 +2,7 @@
 
 > REST API for DeFi vault data (APY, TVL, Reputation Score), wallet portfolios and unsigned, ready-to-sign vault transactions across 22 EVM networks, and lending/borrow markets (v2, stable), plus Solana and other features in beta/alpha. Also a hosted MCP server and keyless x402 pay-per-request access.
 
-Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~100k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
+Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~101k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
 
 Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/rules-for-agents.md), [API conventions](https://docs.vaults.fyi/api-reference/conventions.md)):
 
@@ -136,6 +136,8 @@ Full rules: [API conventions](/api-reference/conventions).
 
 Teams using vaults.fyi include [Arbitrum Earn](/resources/case-studies/arbitrum), [Jumper Earn](/resources/case-studies/jumper-earn), [Kraken Wallet](/resources/case-studies/kraken-wallet), [Gauntlet](/resources/case-studies/gauntlet), [Maple Finance](/resources/case-studies/maple-finance) and [KPK](/resources/case-studies/kpk).
 
+<script type="application/ld+json" dangerouslySetInnerHTML={{__html: `{"@context":"https://schema.org","@type":"Organization","name":"Wallfacer Labs","url":"https://vaults.fyi","logo":"https://docs.vaults.fyi/images/Logo-384px-black.png","sameAs":["https://twitter.com/vaultsfyi","https://github.com/WallfacerLabs"]}`}} />
+
 
 # vaults.fyi REST API overview
 Source: https://docs.vaults.fyi/api-reference/overview
@@ -168,7 +170,7 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), except that borrow endpoints require a Pro key per the changelog (see [Borrowing](/concepts/borrowing)). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), including borrow. Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
 - **No key, v2 endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. You can pay per request with USDC on Base instead of using a key. See [x402](/ai-agents/x402).
 - **No key, beta, alpha and vault NRT (`/v2/nrt/*`) endpoints:** these need an API key; they are not offered over x402. Exceptions: borrow endpoints (`/v2/borrow/*`, and the old beta-prefixed borrow URLs) and `POST /beta/advanced-analytics` return a 402 x402 offer.
 - **Invalid key:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
@@ -5319,7 +5321,7 @@ Source: https://docs.vaults.fyi/concepts/borrowing
 
 > Borrow-market API (stable v2, /v2/borrow/...): list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts.
 
-This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth is the same as the rest of v2: `x-api-key` header on `https://api.vaults.fyi`. Per the changelog (week 47, 2026), borrow endpoints require a Pro API key.
+This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth is the same as the rest of v2: `x-api-key` header on `https://api.vaults.fyi`. Borrow endpoints need no special plan: they work with a standard `x-api-key` like other v2 endpoints, and a call without a key gets an [x402](/ai-agents/x402) payment offer (observed 2026-12-07).
 
 Supported markets include Aave V4 Standard Spoke markets on Ethereum, which use the same normalized market, position and transaction model as the other protocols.
 
