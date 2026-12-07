@@ -66,7 +66,7 @@ Response, captured 2026-10-23 (complete):
 
 A full ranked-list example with its real response is on the [API overview](/api-reference/overview#your-first-request).
 
-## Related beta and alpha endpoints
+## Related borrow, beta and alpha endpoints
 
 | Endpoint | Use it when | Status | Credits |
 | - | - | - | - |
@@ -74,7 +74,7 @@ A full ranked-list example with its real response is on the [API overview](/api-
 | [`GET /beta/svm/detailed-vaults/{vaultAddress}`](/api-reference/svm/get-svm-detailed-vault) | Full detail for one Solana vault. | Beta | 3 |
 | [`GET /beta/fixed-term/detailed/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-market) | One fixed-term market (`fixedApy` decimal fraction, `expiry` Unix seconds). Not found returns 404. | Beta | 3 |
 | [`GET /beta/amm/deep/detailed-vaults`](/api-reference/the-deep/list-deep-detailed-vaults) | List Deep AMM vaults. `apy` is flat `{7day, 30day}`; `tvlInUsd` is a number. Latency around 10 s. | Beta | 1 + 3 per vault returned |
-| [`GET /beta/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | List borrow markets on all networks (no default network scope; `perPage` ≤ 1000). | Beta | 6 per call (flat) |
+| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | List borrow markets on all networks (no default network scope; `perPage` ≤ 1000). | v2 | 1 + 5 per market, priced for the full `perPage` (default 50: 251) |
 | [`POST /beta/advanced-analytics/{network}/{vaultId}`](/api-reference/advanced-analytics/get-advanced-vault-analytics) | The same analytics for one vault. | Beta | 1 + sum of selected fields |
 | [`GET /alpha/{network}/{vaultId}/holders`](/api-reference/holders/list-vault-holders) | Holders of one vault and their LP-token balances (`perPage` ≤ 1000, default 100). | Alpha | 0 (free during early access) |
 

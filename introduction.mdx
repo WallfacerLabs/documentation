@@ -14,7 +14,8 @@ This page explains what the vaults.fyi API does and how to make your first reque
 | History and benchmarks | APY, TVL and share-price time series; USD and ETH benchmark rates | `GET /v2/historical/{network}/{vaultId}`, `GET /v2/benchmarks/{network}` |
 | Transactions | Unsigned, ready-to-sign deposit, redeem, queued-withdrawal and reward-claim calls sent straight to the protocol contract | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` |
 | Portfolio | A wallet's vault positions, idle tokens, returns, events and deposit suggestions | `GET /v2/portfolio/positions/{userAddress}`, `GET /v2/portfolio/idle-assets/{userAddress}` |
-| Beta surfaces | Borrow markets, Solana (SVM) vaults, advanced analytics, fixed-term markets | `/beta/...` (may change before general availability) |
+| Borrow markets | Lending markets, a wallet's supplied and borrowed positions, unsigned supply, withdraw, borrow and repay payloads | `GET /v2/borrow/markets/`, `GET /v2/borrow/portfolio/positions/{userAddress}` |
+| Beta surfaces | Solana (SVM) vaults, advanced analytics, fixed-term markets | `/beta/...` (may change before general availability) |
 
 Coverage: 3,000+ vaults (taken from `GET /v2/vaults`), 80+ protocols (126 protocol IDs from `GET /v2/protocols` on 2026-10-23), 22 EVM networks (`GET /v2/networks`), plus Solana vaults on the Beta SVM endpoints. Use the reference endpoints for current numbers rather than these counts. See [Supported protocols and networks](/concepts/supported-protocols).
 

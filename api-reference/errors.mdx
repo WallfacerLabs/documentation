@@ -26,7 +26,7 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 | 401 | Key sent but invalid | [401](#401-invalid-api-key) | No |
 | 402 | No `x-api-key` on a v2 endpoint (except `/v2/health` and `/v2/nrt/*`) | [x402 challenge](#402-payment-required-no-api-key) | No, add the key or pay |
 | 403 | Credits exhausted: the key's credit balance has reached zero | [403](#403-credits-exhausted) | No, top up |
-| 404 | Unknown route or wrong HTTP method; beta resource not found | [404](#404-not-found) | No |
+| 404 | Unknown route or wrong HTTP method; borrow market or beta resource not found | [404](#404-not-found) | No |
 | 408 | Server timeout on portfolio positions, events and returns (body `{message, errorId?}`; not observed live) | — | Yes, later, with backoff |
 | 422 | Listed in the spec, but request validation errors are returned as 400, not 422 | — | No |
 | 429 | Rate limit exceeded | [429](#429-rate-limit-exceeded) | Yes, after `Retry-After` |
@@ -165,13 +165,13 @@ An unknown path or a wrong HTTP method returns a route 404 (there is no 405). `G
 
 The correct path is `/v2/portfolio/positions/{userAddress}`. A route 404 almost always means a typo, a missing `/portfolio/` or `/v2` segment, or a doubled `/v2/v2`. Copy paths from the endpoint pages or the OpenAPI spec.
 
-Beta resources that don't exist return 404 **without** `statusCode`. `GET /beta/borrow/markets/base/0xdeadbeef-0x00` (complete):
+Borrow markets and some beta resources that don't exist return 404 **without** `statusCode`. `GET /v2/borrow/markets/base/0xdeadbeef-0x00` (complete, observed 2026-12-07):
 
 ```json
 { "error": "Not Found", "message": "Borrow market 0xdeadbeef-0x00 on network base not found" }
 ```
 
-v2 and beta disagree here: the same "not found" case is 400 in v2 and 404 in beta.
+Not-found handling differs by endpoint family: an unknown borrow market returns 404 without `statusCode`, while other v2 not-found cases (an unknown vault, for example) return 400.
 
 ## 429: rate limit exceeded
 
@@ -232,7 +232,7 @@ List endpoints don't return 400 for unknown filter values. They return 200, an e
 {"itemsOnPage":0,"data":[],"errors":{"unsupportedNetworks":["ethereum"],"unsupportedAssets":[],"unsupportedProtocols":[]}}
 ```
 
-Treat any non-empty `errors.unsupported*` array as a client error. Beta borrow lists use `unsupportedCollateralAssets` and `unsupportedBorrowAssets`.
+Treat any non-empty `errors.unsupported*` array as a client error. Borrow market lists (`/v2/borrow/markets/`) also use `unsupportedCollateralAssets` and `unsupportedBorrowAssets`.
 
 ## Debugging empty results
 

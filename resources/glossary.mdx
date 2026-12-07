@@ -82,7 +82,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | - | - | - | - | - |
 | Transaction context | Pre-flight state for one wallet and vault: next actions, balances, pending requests. Call it first. | `currentDepositStep`, `depositSteps[]`, `currentRedeemStep`, `redeemSteps[]`, `asset.balanceNative`, `pendingRequests`, `vaultSpecificData` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
 | Action | The operation to build. | path param `action`: `deposit`, `request-deposit`, `claim-deposit`, `redeem`, `start-redeem-cooldown`, `request-redeem`, `claim-redeem`, `claim-rewards` | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | — |
-| Redeem | The vault withdrawal action. MCP tools call it "withdraw"; in the Beta borrow API `withdraw` means removing supplied assets from a borrow market. | `redeem` | same | — |
+| Redeem | The vault withdrawal action. MCP tools call it "withdraw"; in the borrow API `withdraw` means removing supplied assets from a borrow market. | `redeem` | same | — |
 | Amount | How much to deposit or withdraw. A decimal such as `1.5` returns 400. `all=true` acts on the whole position. | query params `amount`, `all`; required `assetAddress` | same | integer string, base units. Deposits: asset units. `redeem` / `request-redeem`: vault-share (LP) units on most vaults; asset units on asset-based lending markets such as Aave and Compound v3 |
 | Payload (actions) | The unsigned transactions to sign and send **in order**, waiting for each receipt. `tx.value` is omitted for ERC-20 actions (treat as 0). | `currentActionIndex`, `actions[].name`, `actions[].tx.to`, `actions[].tx.chainId`, `actions[].tx.data`, `actions[].tx.value` | same | `chainId` number; `value` wei string when present |
 | Queued withdrawal | A withdrawal that must be requested, then claimed after the vault processes it: `request-redeem` → poll context until `pendingRequests.redeems[].status` is `ready` → `claim-redeem`. | `pendingRequests.redeems[].status` (`pending`, `ready`), `pendingRequests.redeems[].estimatedResolution` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
@@ -92,15 +92,15 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Rewards claim | Claim reward tokens across vaults for a wallet. | `claimable.<network>[].claimId`, `claimable.<network>[].asset.claimableAmount`, `claimable.<network>[].asset.claimableAmountInUsd`; param `claimIds` (repeat the key) | `GET /v2/transactions/rewards/context/{userAddress}`, `GET /v2/transactions/rewards/claim/{userAddress}` | base units; USD decimal string |
 | Deposit / redeem step type | Coarse hint of the flow shape. An `instant` deposit can still be two transactions (approve, then deposit). | `transactionalProperties.depositStepsType`, `transactionalProperties.redeemStepsType` (`instant`, `complex`) | detailed-vault responses | — |
 
-## Borrowing (Beta)
+## Borrowing
 
 | Term | Definition | Field(s) / parameter | Endpoint | Unit |
 | - | - | - | - | - |
-| Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /beta/borrow/markets/` | — |
-| marketAssetId (assetId) | The asset id inside a market, usually the token address. | `assetsData[].marketAssetId`; path param `assetId` | same | address string |
+| Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /v2/borrow/markets/` | — |
+| marketAssetId | The asset id inside a market, usually the token address. | `assetsData[].marketAssetId`; path param `marketAssetId` | same | address string |
 | Supply / borrow rate | Current annual rates for suppliers and borrowers. | `supplyRate`, `borrowRate`, `utilizationRate` | same | decimal fraction |
-| Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /beta/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
-| Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}` | `amount` in base units |
+| Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /v2/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
+| Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` | `amount` in base units |
 
 ## API mechanics
 

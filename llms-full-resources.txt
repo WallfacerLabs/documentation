@@ -63,7 +63,7 @@ Guides: [AI agents overview](/ai-agents/overview), [Rules for agents](/ai-agents
 | Near-real-time state | Share price, total assets, total supply, asset price read from chain | v2 (GA) |
 | Transactions | Unsigned `deposit`, `redeem`, `request-redeem`, `claim-redeem`, `request-deposit`, `claim-deposit`, `start-redeem-cooldown`, `claim-rewards` calls; no vaults.fyi wrapper contract | v2 (GA) |
 | Portfolio | Positions, idle assets, total returns, events, best vault, best deposit options | v2 (GA) |
-| Borrowing | Borrow markets, positions, `supply`/`withdraw`/`borrow`/`repay` payloads | Beta |
+| Borrowing | Borrow markets, positions, `supply`/`withdraw`/`borrow`/`repay` payloads | v2 (GA) |
 | Solana vaults | SVM vault data, positions and transactions | Beta |
 | Advanced analytics | Max drawdown, withdrawal-pause ratio, composition, utilization | Beta |
 | Attribution | Calldata suffix plus reporting in portal.vaults.fyi | v2 endpoint + portal |
@@ -626,7 +626,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | - | - | - | - | - |
 | Transaction context | Pre-flight state for one wallet and vault: next actions, balances, pending requests. Call it first. | `currentDepositStep`, `depositSteps[]`, `currentRedeemStep`, `redeemSteps[]`, `asset.balanceNative`, `pendingRequests`, `vaultSpecificData` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
 | Action | The operation to build. | path param `action`: `deposit`, `request-deposit`, `claim-deposit`, `redeem`, `start-redeem-cooldown`, `request-redeem`, `claim-redeem`, `claim-rewards` | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | — |
-| Redeem | The vault withdrawal action. MCP tools call it "withdraw"; in the Beta borrow API `withdraw` means removing supplied assets from a borrow market. | `redeem` | same | — |
+| Redeem | The vault withdrawal action. MCP tools call it "withdraw"; in the borrow API `withdraw` means removing supplied assets from a borrow market. | `redeem` | same | — |
 | Amount | How much to deposit or withdraw. A decimal such as `1.5` returns 400. `all=true` acts on the whole position. | query params `amount`, `all`; required `assetAddress` | same | integer string, base units. Deposits: asset units. `redeem` / `request-redeem`: vault-share (LP) units on most vaults; asset units on asset-based lending markets such as Aave and Compound v3 |
 | Payload (actions) | The unsigned transactions to sign and send **in order**, waiting for each receipt. `tx.value` is omitted for ERC-20 actions (treat as 0). | `currentActionIndex`, `actions[].name`, `actions[].tx.to`, `actions[].tx.chainId`, `actions[].tx.data`, `actions[].tx.value` | same | `chainId` number; `value` wei string when present |
 | Queued withdrawal | A withdrawal that must be requested, then claimed after the vault processes it: `request-redeem` → poll context until `pendingRequests.redeems[].status` is `ready` → `claim-redeem`. | `pendingRequests.redeems[].status` (`pending`, `ready`), `pendingRequests.redeems[].estimatedResolution` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
@@ -636,15 +636,15 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Rewards claim | Claim reward tokens across vaults for a wallet. | `claimable.<network>[].claimId`, `claimable.<network>[].asset.claimableAmount`, `claimable.<network>[].asset.claimableAmountInUsd`; param `claimIds` (repeat the key) | `GET /v2/transactions/rewards/context/{userAddress}`, `GET /v2/transactions/rewards/claim/{userAddress}` | base units; USD decimal string |
 | Deposit / redeem step type | Coarse hint of the flow shape. An `instant` deposit can still be two transactions (approve, then deposit). | `transactionalProperties.depositStepsType`, `transactionalProperties.redeemStepsType` (`instant`, `complex`) | detailed-vault responses | — |
 
-## Borrowing (Beta)
+## Borrowing
 
 | Term | Definition | Field(s) / parameter | Endpoint | Unit |
 | - | - | - | - | - |
-| Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /beta/borrow/markets/` | — |
-| marketAssetId (assetId) | The asset id inside a market, usually the token address. | `assetsData[].marketAssetId`; path param `assetId` | same | address string |
+| Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /v2/borrow/markets/` | — |
+| marketAssetId | The asset id inside a market, usually the token address. | `assetsData[].marketAssetId`; path param `marketAssetId` | same | address string |
 | Supply / borrow rate | Current annual rates for suppliers and borrowers. | `supplyRate`, `borrowRate`, `utilizationRate` | same | decimal fraction |
-| Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /beta/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
-| Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}` | `amount` in base units |
+| Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /v2/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
+| Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` | `amount` in base units |
 
 ## API mechanics
 
@@ -779,6 +779,90 @@ This page tracks all notable updates to the vaults.fyi API and application, orga
 
 ***
 
+## Week 47, 2026 — Nov 17–23
+
+**API**
+
+* Moved **Borrow Markets from Beta to V2**. Market discovery, historical and near-real-time data, portfolio positions and events, and transaction routes now live under `/v2/borrow/`. Existing `/beta/borrow/` URLs continue to work. A Pro API key is still required.
+
+* Expanded **borrow position metadata**. Responses can now include the protocol logo, URL, and description where available. For supported Compound V3, Morpho, and Fluid routes, the API returns `400` when the requested asset is ineligible for the action.
+
+* Streamlined **deposit instructions for native ETH and BNB**. For Compound V2 and Venus, transaction context now lists only the deposit step when no token approval is needed.
+
+* Improved **Merkl reward APY accuracy**. Missing token prices no longer pull the reward APY toward zero. Eligible campaigns that use a list of the vault’s own depositors can now contribute to reported yield.
+
+* Added a **withdrawal eligibility check for Ember**. The API now returns a clear error before building a redeem transaction when the Ember validator excludes the wallet.
+
+***
+
+## Week 46, 2026 — Nov 10–16
+
+**API**
+
+* Updated **wallet balance reporting on BSC**. Transaction context reports the native BNB balance for Venus BNB and the ETH token balance for the Fluid Ethereum Token vault.
+
+* Aligned **InfiniFi liUSD claim availability** with the contract’s withdrawal schedule. Position responses and claim generation now use the same timing as the contract.
+
+**App**
+
+* Added **vault search by contract address or vault ID**. A full contract address finds all matching vaults. A full vault ID finds the specific vault, and both work alongside existing filters.
+
+* Improved **mobile vault search**. The keyboard stays open even when a query returns no results.
+
+***
+
+## Week 45, 2026 — Nov 3–9
+
+**API**
+
+* Updated **transaction request validation** to match tokens by contract address. This distinguishes tokens that share the same symbol.
+
+* Improved **x402 payment handling** when a channel has no pending request, including during verification and refunds.
+
+***
+
+## Week 43, 2026 — Oct 20–26
+
+**API**
+
+* Added **90-day APY** alongside existing yield windows in supported vault, portfolio, historical, and benchmark responses. V2 and Solana Beta detailed-vault lists support `sortBy=apy90day`, and their APY filters now account for the new window. SDK `2.3.14` includes the updated response types.
+
+* Increased the **detailed-vault cache refresh frequency** from hourly to every 20 minutes, so cached yield and TVL can update sooner.
+
+* Updated **withdrawal handling** for full-balance requests in Mellow Core and Kelp and for claims that include multiple Lido withdrawal requests.
+
+* Updated **Spark Savings position reporting** to show position value independently of available withdrawal liquidity.
+
+* Improved **API error responses**. Missing benchmark series and unknown Solana vaults now return `404`. Invalid Solana transaction requests, malformed CCTP amounts, and empty Upshift claims now return `400`.
+
+* Updated **Aave network handling** to use each vault’s configuration for position reads and actions on supported networks, including MegaETH.
+
+**App**
+
+* Updated **CCTP bridge claim visibility**. The app keeps eligible transfers visible through the end of Circle’s claim window.
+
+***
+
+## Week 42, 2026 — Oct 13–19
+
+**API**
+
+* Added **data-freshness timestamps to Solana vault responses and borrow-market asset records**. These responses now expose `lastUpdateTimestamp` in Unix seconds, helping integrators detect stale snapshots before displaying them.
+
+* Improved **API reliability and incident diagnosis** across vault data, portfolio, analytics, and transaction flows. Error reports now include more useful customer and request context, helping the team trace and resolve failures faster.
+
+***
+
+## Week 41, 2026 — Oct 6–12
+
+**App**
+
+* Expanded **X-Ray** to include direct wallet lending alongside vault-derived Morpho exposure. Analyses now combine eligible direct Morpho supply with underlying vault allocations, preserve Midnight lending as separate evidence, and trace positions back to a source vault or `Wallet · direct lend`.
+
+* Improved **post-transaction navigation**. Users can cancel the automatic redirect after completing a transaction, and the destination position is now highlighted correctly when they continue.
+
+***
+
 ## Week 40, 2026 — Sep 29–Oct 5
 
 **API**
@@ -805,129 +889,7 @@ This page tracks all notable updates to the vaults.fyi API and application, orga
 
 ***
 
-## Week 38, 2026 — Sep 15–21
-
-**API**
-
-* Added **curator display names** to V2. `GET /v2/curators` and both detailed-vault routes now return optional `curator.displayName` alongside the canonical `curator.name`, giving integrators presentation-ready curator labels without changing identifiers used for filtering.
-
-* Added **Aave V4 Standard Spoke borrowing** in Beta on Ethereum. Supported markets can now expose market data, wallet positions, and transaction payloads for supply, withdraw, borrow, and repay flows.
-
-* Expanded **borrow risk data** with optional `borrowRateMultiplier`, exposing the collateral risk multiplier applied to the base borrow rate where the protocol provides one.
-
-* Added **three Ink xStocks vaults** for SPYx, QQQx, and NVDAx, including asset pricing and queued-withdrawal support.
-
-* Fixed **TOKE pricing** using TOKE/WETH liquidity, improving USD valuation for vault rewards paid in TOKE.
-
-* Expanded vault coverage by **14 vaults**, bringing the tracked total to **1,837 vaults across 20 networks**. The largest additions included Sentora x Spark RLUSD, Axis Origin USDx, Compound Institutional USDC, and RockawayX Confidential RWA USDC.
-
-**App**
-
-* Added curator display names across vault cards, curator filters, opportunity metadata, and analytics views. Also fixed a crash when the curator filter had no available entries.
-
-* Updated **borrow-market charts** to match the vault performance experience, with separate expandable views for borrow APY, utilization, and total supplied.
-
-***
-
-## Week 37, 2026 — Sep 8–14
-
-**API**
-
-* Added **Solana vault LP-token metadata** in Beta. Detailed vault responses now include an optional `lpToken` object with the token’s mint address, name, symbol, decimals, and CAIP-19 identifier where available.
-
-* Expanded **Solana portfolio data** in Beta. Idle-asset responses now include token names, symbols, and logos where available. Position responses also expose `asset.positionValueInAsset`, expressing the position value in underlying asset units at the asset’s precision. This mirrors `balanceNative`, not an additional balance.
-
-* Optimized **Solana portfolio position lookups** by batching balance requests and reusing protocol connections, reducing RPC overhead when retrieving wallet positions.
-
-* Updated **borrow portfolio filtering** so wallet-wide position lists include only markets with outstanding debt. Supply-only and collateral-only markets are excluded from these lists.
-
-* Fixed **native-token wallet balances in borrow portfolio responses**, using the chain’s native balance lookup instead of treating native assets as ERC-20 tokens.
-
-**App**
-
-* Expanded **vault performance charts** so yield, TVL, and share price are visible together on opportunity pages, with an expanded view for each chart.
-
-* Improved **borrow market comparisons** with charts showing supply and borrow APY together, plus total supplied and total borrowed balances.
-
-***
-
-## Week 36, 2026 — Sep 1–7
-
-**API**
-
-* Added **borrow support for Fluid** in Beta, covering supported single-collateral, single-debt markets, with position tracking and supply, withdraw, borrow, and repay transaction flows.
-
-* Improved **borrow transaction context** with protocol-specific action steps, including collateral and controller activation where required. Integrators can follow the returned sequence when preparing transactions.
-
-* Improved **vault composition accuracy** across supported multi-strategy vaults. Allocation discovery now includes positions held directly by the vault, and small incidental balances no longer hide underlying Morpho market allocations.
-
-* Fixed **Jupiter Lend pricing** on Solana, addressing missing asset prices and USD TVL that caused affected vaults to disappear from discovery and become unavailable through transaction routes.
-
-* Added **ether.fi eBTC withdrawal-queue support on Optimism**, extending queued redemption support through the shared Transactions API.
-
-* Improved **Kamino transaction payload generation** for deposits and withdrawals, using address lookup tables to produce more compact transactions.
-
-***
-
-## Week 35, 2026 — Aug 25–31
-
-**API**
-
-* Added full **protocol IDs** to API responses and filtering. `protocol.protocolId` distinguishes protocol products and versions, while `allowedProtocols` and `disallowedProtocols` can now target either a broad protocol name or a specific protocol ID.
-
-* Added **Aave V4 transaction support**. Supported Aave V4 Standard Spoke opportunities can now provide instant deposit and withdrawal context and payloads through the shared Transactions API.
-
-* Expanded **Advanced Analytics composition coverage** with persisted allocation data. `select.composition` can now return stored underlying positions for more custody-based and composite strategies, alongside existing protocol-specific composition sources.
-
-**App**
-
-* Added **Fixed Term to Discover**. Users can now browse active Pendle principal-token markets, filter and sort by asset, network, APY, TVL, liquidity, or maturity, and open dedicated market pages with projected yield, maturity context, and related opportunities.
-
-* Improved **Reputation Score display** by withholding ratings when holder data is unavailable, rather than showing an incomplete score as if it were fully assessed.
-
-***
-
-## Week 34, 2026 — Aug 18–24
-
-**API**
-
-* Expanded **fixed-term market data** in Beta. `GET /beta/fixed-term/` and `GET /beta/fixed-term/detailed/{network}/{vaultId}` now return richer Pendle market, asset, liquidity, maturity, protocol, and yield context through a more consistent response model.
-
-* Added **Flying Tulip coverage**, including analytics for Flying Tulip Lend markets and the sftUSD savings vault, plus transaction support for supported Flying Tulip Lend deposit and withdrawal flows.
-
-* Added **Sky stUSDS coverage**, making stUSDS opportunities available through vault discovery and related vault data surfaces.
-
-* Expanded **vault composition coverage** for Yearn V3 and restored accurate allocation discovery for additional supported protocols, including Overnight Plus. Advanced Analytics can now explain the underlying positions of more multi-strategy vaults.
-
-* Corrected **Wildcat capacity data** so remaining deposit capacity is based on the market's actual deposit limit rather than its current liquid assets. This prevents markets with available capacity from appearing full.
-
-* Improved **Aave borrow position health factors**. Supply-only positions with no debt now return the appropriate no-debt health state instead of an invalid or misleading value.
-
-* Added optional **API usage alerts** for customers who want email notifications when their keys encounter repeated credit or rate-limit errors.
-
-***
-
-## Week 33, 2026 — Aug 11–17
-
-**API**
-
-* Added **fixed-term market discovery** in Beta with `GET /beta/fixed-term/`. Integrators can discover active Pendle principal-token markets with current fixed APY, maturity, TVL, and liquidity, then filter and sort the results for fixed-yield experiences.
-
-* Expanded **borrow market filtering**. Beta borrow discovery now supports protocol filters alongside the broader vault-style network, asset, TVL, pagination, and sorting controls.
-
-* Standardized **SVM APY values** to the same decimal format used by V2 endpoints. For example, a 5% APY is now returned as `0.05` instead of `5`. This is a breaking correction for Beta SVM clients using the previous display-percent format.
-
-* Added **curator metadata to SVM vault responses**, helping integrators show who manages supported Solana vault strategies.
-
-* Improved **Drift APY accuracy** by including unsettled funding in vault equity snapshots, reducing cases where short-window APY appeared flat despite active funding gains or losses.
-
-* Added normalized **Veda fee metadata** to detailed-vault responses, giving integrators clearer performance- and management-fee information for supported Veda/BoringVault opportunities.
-
-* Expanded **composition analytics** across more multi-strategy protocols, including Yearn V2, Notional, Mellow, Syrup, Upshift, and additional Morpho V2 vaults.
-
-***
-
-Older entries (31 weeks) are omitted here because they cite endpoints and paths that have since moved; read them at https://docs.vaults.fyi/resources/changelog.md.
+Older entries (37 weeks) are omitted here because they cite endpoints and paths that have since moved; read them at https://docs.vaults.fyi/resources/changelog.md.
 
 
 # Customer Case Studies

@@ -65,7 +65,7 @@ Pay-as-you-go keys have no spending cap: usage is billed per credit with no uppe
 
 ## Keyless access with x402
 
-AI agents and other autonomous clients can call v2 REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A v2 request sent without `x-api-key` returns HTTP 402 with the price. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on `/v2/*` data endpoints and `POST /beta/advanced-analytics`; NRT, other beta and alpha endpoints and the MCP server need a key.
+AI agents and other autonomous clients can call v2 REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A v2 request sent without `x-api-key` returns HTTP 402 with the price. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints and the MCP server need a key.
 
 x402 payments don't draw on account credits.
 

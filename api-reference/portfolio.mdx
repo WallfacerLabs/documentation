@@ -66,7 +66,7 @@ Response, captured 2026-10-23 (trimmed to 1 of 10 positions and key fields):
 
 Here the wallet holds 5.77 idle ETH (`asset.balanceUsd` ≈ $13,850), but the Lido position is worth about $0.025 (`lpToken.balanceUsd`).
 
-## Related beta and alpha endpoints
+## Related borrow, beta and alpha endpoints
 
 | Endpoint | Use it when | Status | Credits |
 | - | - | - | - |
@@ -74,8 +74,8 @@ Here the wallet holds 5.77 idle ETH (`asset.balanceUsd` ≈ $13,850), but the Li
 | [`GET /beta/svm/portfolio/positions/{userAddress}`](/api-reference/svm/list-svm-positions) | A Solana wallet's vault positions. Here `asset.balanceNative` **is** the position value. | Beta | 5 |
 | [`GET /beta/svm/portfolio/events/{userAddress}`](/api-reference/svm/list-svm-portfolio-events-across-supported-vaults) | Events across all Solana vaults for a wallet. | Beta | 3 |
 | [`GET /beta/svm/portfolio/idle-assets/{userAddress}`](/api-reference/svm/list-svm-idle-assets) | A Solana wallet's tokens not deposited in a vault. | Beta | 5 |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | A wallet's borrow positions; lists only markets with outstanding debt. | Beta | 6 |
-| [`GET /beta/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/list-borrow-market-events) | A wallet's events in one market asset. | Beta | 3 |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | A wallet's borrow positions; lists only markets with outstanding debt. | v2 | 6 |
+| [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | A wallet's events in one market asset. | v2 | 3 |
 | [`GET /alpha/historical-positions/{userAddress}`](/api-reference/historical-positions/list-user-historical-positions) | A wallet's past vault positions (latency around 40 s). | Alpha | 0 (free during early access) |
 | [`GET /alpha/historical-balances/{userAddress}/{timestamp}`](/api-reference/historical-positions/list-user-historical-balances) | A wallet's vault balances at one Unix-seconds `timestamp`. Default 4-network scope. | Alpha | 0 (free during early access) |
 

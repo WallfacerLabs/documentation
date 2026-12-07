@@ -97,7 +97,7 @@ curl -s --get "https://api.vaults.fyi/v2/detailed-vaults" \
   --data-urlencode "allowedNetworks=mainnet"
 ```
 
-Protocol matching differs by endpoint. v2 detailed vaults, positions, `/v2/vaults` and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive. Beta borrow markets also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
+Protocol matching differs by endpoint. v2 detailed vaults, positions, `/v2/vaults` and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive. Borrow markets (`/v2/borrow/*`) also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
 
 ### Protocols by name
 

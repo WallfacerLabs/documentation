@@ -23,7 +23,7 @@ All examples use the base URL `https://api.vaults.fyi` and the header `x-api-key
 
 Fields named `apyComposite.totalApy` and `apyComposite.intrinsicApy` appear only on nested vaults. There are no top-level `baseApy`, `rewardApy` or `totalApy` fields.
 
-Other rates use the same decimal-fraction unit: fees (`performanceFee: 0.1` = 10%), beta borrow `supplyRate` / `borrowRate` / `utilizationRate`, and beta fixed-term `fixedApy`. Beta SVM APYs have used decimal fractions since week 33 of 2026 (see the [changelog](/resources/changelog)).
+Other rates use the same decimal-fraction unit: fees (`performanceFee: 0.1` = 10%), borrow-market `supplyRate` / `borrowRate` / `utilizationRate`, and beta fixed-term `fixedApy`. Beta SVM APYs have used decimal fractions since week 33 of 2026 (see the [changelog](/resources/changelog)).
 
 Real response from `GET /v2/detailed-vaults/base/0xbeeff2490FEffa212faC2f6553682C219E6a8845/apy` (complete):
 
@@ -85,15 +85,15 @@ There is no `nextPage` key, so this is the last page.
 | Form | Example | Accepted |
 | - | - | - |
 | Network name (slug) | `base`, `mainnet`, `arbitrum`, `mega-eth` | Everywhere a network is accepted |
-| CAIP-2 | `eip155:8453` | Everywhere except `/beta/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
+| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
 | Bare chain ID | `8453` | **Never.** In a path it returns 400; in `allowedNetworks` it is echoed in `errors.unsupportedNetworks` |
 | `ethereum` | — | **Never.** Ethereum L1 is `mainnet` (or `eip155:1`) |
 
 Where networks appear:
 
-- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, beta borrow and fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
+- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, borrow markets, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
 - **Query** `network` (single value) on `/v2/vaults` and `/v2/assets`.
-- **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/beta/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
+- **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, borrow markets, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/v2/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
 - **Path** `{srcNetwork}` / `{dstNetwork}` on alpha CCTP. Gnosis is in the enum but rejected ("Network gnosis is not supported for CCTP").
 - **Solana** has no network param. It is served only by `/beta/svm/*`.
 
@@ -114,7 +114,7 @@ These endpoints return data **only** for `base`, `mainnet`, `arbitrum` and `opti
 - `/beta/advanced-analytics`
 - `/alpha/historical-balances/{userAddress}/{timestamp}`
 
-`/v2/vaults`, `/v2/assets`, `/beta/borrow/markets/` and `/beta/borrow/portfolio/positions/{userAddress}` have **no** default network scope.
+`/v2/vaults`, `/v2/assets`, `/v2/borrow/markets/` and `/v2/borrow/portfolio/positions/{userAddress}` have **no** default network scope.
 
 Example. The largest USDT0 vault (Aave Plasma USDT0, about $813M TVL) is invisible under the default scope:
 
@@ -150,7 +150,7 @@ The 4-network default and ascending sort order are part of the v2 contract and w
 | `allowedProtocols` / `disallowedProtocols` | `/v2/protocols` | A protocol `name` (`morpho`) or a `protocolId` (`morpho-v2`). Some IDs contain spaces (`aave-collateral vault-v3`) and must be URL-encoded. |
 | `curators` | `name` from `/v2/curators` | Full organisation names, e.g. `Steakhouse Financial`; a partial name such as `Steakhouse` matches nothing. Unknown names return an empty result with **no** `errors` echo, so resolve user input against `/v2/curators` first (case-insensitive substring match on `name`/`displayName`, then send the exact `name`). |
 | `tags` | `/v2/tags` | Exact tag names from `/v2/tags` (`Liquid Staking`, `RWA`). Matching is case-insensitive (observed 2026-10-23: `liquid staking` returns the same vaults as `Liquid Staking`), but abbreviations do not match: `tags=lst` returns 200 with empty `data`. |
-| `marketId`, `assetId` (beta borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/beta/borrow/markets/` | `marketId` looks like `<rootAddress>-<marketHash>`. |
+| `marketId`, `marketAssetId` (borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/v2/borrow/markets/` | `marketId` looks like `<rootAddress>-<marketHash>`. |
 
 Path order is fixed: **user, then network, then vault**. For example `/v2/transactions/context/{userAddress}/{network}/{vaultId}` and `/v2/portfolio/positions/{userAddress}/{network}/{vaultId}`. Putting the network first returns 400.
 
@@ -194,7 +194,7 @@ How common clients serialize lists:
 | Item | Behavior |
 | - | - |
 | Request params | `page` (0-based, default `0`) and `perPage` (default 50 on most endpoints) |
-| `perPage` maximum | 5000 on `/v2/vaults`, `/v2/assets`, `/v2/detailed-vaults`, `/beta/svm/*` lists, `/beta/fixed-term/`, `/beta/amm/deep/detailed-vaults`, `/beta/advanced-analytics`; 20000 on `/v2/historical/*`, `/v2/historical-benchmarks/*`, `/beta/borrow/markets/historical/*`; 1000 on `/beta/borrow/markets/*` lists, borrow events and SVM events, and `/alpha/{network}/{vaultId}/holders` (default 100); 366 on alpha daily flows (default 100) |
+| `perPage` maximum | 5000 on `/v2/vaults`, `/v2/assets`, `/v2/detailed-vaults`, `/beta/svm/*` lists, `/beta/fixed-term/`, `/beta/amm/deep/detailed-vaults`, `/beta/advanced-analytics`; 20000 on `/v2/historical/*`, `/v2/historical-benchmarks/*`, `/v2/borrow/markets/historical/*`; 1000 on `/v2/borrow/markets/*` lists, borrow events and SVM events, and `/alpha/{network}/{vaultId}/holders` (default 100); 366 on alpha daily flows (default 100) |
 | `perPage` minimum | 1. `perPage=0` returns 400 "Number must be greater than 0", although the spec says minimum 0. |
 | Response envelope | `{ "itemsOnPage": n, "nextPage"?: n+1, "data": [...], "errors"?: {...} }` |
 | Last page | `nextPage` is **omitted**, never `null`. The server omits it even when the last page is exactly full. |
@@ -286,7 +286,7 @@ List endpoints with filters return HTTP 200 even when a filter value is unknown.
 | Key | Endpoints |
 | - | - |
 | `errors.unsupportedNetworks`, `errors.unsupportedAssets`, `errors.unsupportedProtocols` | `/v2/detailed-vaults`, `/v2/portfolio/*`, `/beta/advanced-analytics`, and other vault lists with these filters |
-| `errors.unsupportedCollateralAssets`, `errors.unsupportedBorrowAssets` | `/beta/borrow/markets/` lists |
+| `errors.unsupportedCollateralAssets`, `errors.unsupportedBorrowAssets` | `/v2/borrow/markets/` lists |
 
 Example: `allowedNetworks=ethereum` returns `{"itemsOnPage":0,"data":[],"errors":{"unsupportedNetworks":["ethereum"],...}}`.
 
@@ -310,8 +310,8 @@ Defaults hide data. Values come from the OpenAPI specs and were confirmed live w
 | `GET /beta/fixed-term/` | 4 networks | 100000 | **`sortBy=tvl`, `sortOrder=desc`** | n/a | n/a | — |
 | `GET /beta/svm/detailed-vaults` | n/a (Solana) | 100000 | `sortOrder=asc` | n/a | n/a | — |
 | `POST /beta/advanced-analytics` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `allowCorrupted=false` |
-| `GET /beta/borrow/markets/` | all networks | none | — | n/a | n/a | `perPage` ≤ 1000 |
-| `GET /beta/borrow/portfolio/positions/{userAddress}` | all networks | n/a | `sortOrder=asc` | n/a | n/a | `minUsdAssetValueThreshold=1` |
+| `GET /v2/borrow/markets/` | all networks | none | — | n/a | n/a | `perPage` ≤ 1000 |
+| `GET /v2/borrow/portfolio/positions/{userAddress}` | all networks | n/a | `sortOrder=asc` | n/a | n/a | `minUsdAssetValueThreshold=1` |
 | `GET /alpha/historical-balances/{userAddress}/{timestamp}` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `apyInterval=7day`, `minUsdAssetValueThreshold=1` |
 
 Consequences:

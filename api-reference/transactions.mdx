@@ -71,14 +71,14 @@ Response, captured 2026-10-23 (complete; calldata unchanged):
 
 Two actions: approve 1 USDC (`0xf4240` = 1000000) to the vault, then deposit. Neither has a `value` field. The deposit calldata ends with the attribution suffix. The full schema is on [Get transaction payload](/api-reference/transactions/get-transaction-payload). Safety checks for agents are on [Transaction safety](/ai-agents/transaction-safety).
 
-## Related beta and alpha endpoints
+## Related borrow, beta and alpha endpoints
 
 | Endpoint | Use it when | Status | Credits |
 | - | - | - | - |
 | [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | Balances and limits before building a Solana vault transaction. | Beta | 3 |
 | [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | Build an unsigned Solana transaction (base64 in `actions[].tx.transaction`). `simulate=true` adds `actions[].simulation`. | Beta | 5 |
-| [`GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | Steps, balances and limits before a supply, withdraw, borrow or repay. Use the returned `*Steps`; don't hard-code a sequence. | Beta | 3 |
-| [`GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | Build unsigned `supply`, `withdraw`, `borrow` or `repay` transactions (vault actions such as `deposit` return 400). | Beta | 5 |
+| [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | Steps, balances and limits before a supply, withdraw, borrow or repay. Use the returned `*Steps`; don't hard-code a sequence. | v2 | 3 |
+| [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | Build unsigned `supply`, `withdraw`, `borrow` or `repay` transactions (vault actions such as `deposit` return 400). | v2 | 5 |
 | [`GET /beta/amm/deep/deposit/{userAddress}/{network}/{vaultId}`](/api-reference/the-deep/create-deep-deposit-transaction) | Build a Deep deposit (`assetAddress0`, `amount0` required). | Beta | 5 |
 | [`GET /beta/amm/deep/withdraw/{userAddress}/{network}/{vaultId}`](/api-reference/the-deep/create-deep-withdrawal-transaction) | Build a Deep withdrawal (`amount` in shares, or `all=true`). | Beta | 5 |
 | [`GET /beta/fixed-term/context/{userAddress}/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-transaction-context) | Balances and limits before a fixed-term swap. | Beta | 3 |

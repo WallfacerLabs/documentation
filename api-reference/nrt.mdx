@@ -51,10 +51,10 @@ Response, captured 2026-10-23 (complete):
 
 Values are read from the chain's latest block when you call the endpoint, with no response cache, so they are typically at most a block or a second old. `sharePrice` is the amount of underlying asset per one whole share, adjusted for decimals. `totalSupply` is in share-token base units: use the share token's decimals, not the asset's. NRT returns no APY.
 
-## Related beta endpoints
+## Related borrow-market endpoint
 
 | Endpoint | Use it when | Status | Credits |
 | - | - | - | - |
-| [`GET /beta/borrow/markets/nrt/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | Live rates and liquidity for one asset in a market. `assetId` = `assetsData[].marketAssetId`. | Beta | 1 |
+| [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | Live rates and liquidity for one asset in a market. `marketAssetId` = `assetsData[].marketAssetId`. Unlike `/v2/nrt/*`, this endpoint is payable over x402. | v2 | 1 |
 
 Related: [Historical](/api-reference/historical) (indexed time series), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors).

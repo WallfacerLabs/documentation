@@ -497,7 +497,7 @@ Exception classes exported by `vaultsfyi` 1.3.0: `VaultsFyiError` (base), `HttpR
 - Python names the vault argument `vault_address`; REST and TypeScript use `vaultId`.
 - TypeScript errors carry no status code; no retries.
 - TypeScript x402 mode uses an x402 v1 client; the API uses x402 v2.
-- Neither SDK covers Beta (Solana, borrow, Pendle) or Alpha endpoints.
+- Neither SDK version documented here (TypeScript 2.3.14, Python 1.3.0) covers borrow markets, Beta (Solana, Pendle) or Alpha endpoints. `@vaultsfyi/sdk` 2.3.16 adds borrow-market methods (for example `getBorrowMarkets`, `getBorrowMarketPosition`, `getBorrowMarketActions`) that call `/v2/borrow/*`; Python `vaultsfyi` 1.3.0 has none.
 
 Report SDK issues to the maintainers; see the package pages on npm and PyPI.
 

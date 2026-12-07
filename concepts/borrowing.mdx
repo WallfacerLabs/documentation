@@ -1,37 +1,39 @@
 ---
-title: "Borrowing (Beta)"
+title: "Borrowing"
 sidebarTitle: "Borrowing"
-description: "Beta borrow-market API: list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts."
+description: "Borrow-market API (stable v2, /v2/borrow/...): list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts."
 ---
 
-This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are **Beta** (`/beta/borrow/...`): they work but may change before general availability ([Versioning](/api-reference/versioning)). Auth is the same as v2: `x-api-key` header on `https://api.vaults.fyi`.
+This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth is the same as the rest of v2: `x-api-key` header on `https://api.vaults.fyi`. Per the changelog (week 47, 2026), borrow endpoints require a Pro API key.
+
+Supported markets include Aave V4 Standard Spoke markets on Ethereum, which use the same normalized market, position and transaction model as the other protocols.
 
 ## Endpoints
 
-| Need | Endpoint |
-| - | - |
-| List markets (all networks) | `GET /beta/borrow/markets/` |
-| List markets on one network | `GET /beta/borrow/markets/{network}` |
-| One market | `GET /beta/borrow/markets/{network}/{marketId}` |
-| Market asset history | `GET /beta/borrow/markets/historical/{network}/{marketId}/{assetId}` |
-| Market asset current state | `GET /beta/borrow/markets/nrt/{network}/{marketId}/{assetId}` |
-| Wallet positions with debt | `GET /beta/borrow/portfolio/positions/{userAddress}` |
-| Wallet position in one market | `GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}` |
-| Wallet position for one asset | `GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{assetId}` |
-| Wallet events for one asset | `GET /beta/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{assetId}` |
-| Transaction context | `GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}` |
-| Transaction payload | `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}?amount=<base units>` or `?all=true` |
+| Need | Endpoint | Credits |
+| - | - | - |
+| List markets (all networks) | [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 + 5 per market, priced for the full `perPage` |
+| List markets on one network | [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 + 5 per market, priced for the full `perPage` |
+| One market | [`GET /v2/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 |
+| Market asset current state | [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 |
+| Market asset history | [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 + 3 per data point |
+| Wallet positions with debt | [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 |
+| Wallet position in one market | [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 |
+| Wallet position for one asset | [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 |
+| Wallet events for one asset | [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 |
+| Transaction context | [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 |
+| Transaction payload | [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) with `?amount=<base units>` or `?all=true` | 5 |
 
-Credit costs: see [Credits](/plans/credits).
+The market lists are priced for the full `perPage` you request, not for the markets actually returned: the default `perPage=50` costs 1 + 5 × 50 = 251 credits, and `perPage=1` costs 6. Set `perPage` to what you need. See [Credits](/plans/credits).
 
 ## Identifiers
 
 | Id | Where to get it | Format |
 | - | - | - |
 | `network` | — | Network slug (`base`, `mainnet`, ...). The borrow endpoints document slugs only. |
-| `marketId` | `data[].marketId` from `GET /beta/borrow/markets/` | Morpho: `<marketRootAddress>-<market hash>`, for example `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f...4bc10` |
-| `assetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address |
-| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolId>:<marketId>:<assetId>` |
+| `marketId` | `data[].marketId` from `GET /v2/borrow/markets/` | Morpho: `<marketRootAddress>-<market hash>`, for example `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f...4bc10` |
+| `marketAssetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address. Path param `{marketAssetId}` (called `{assetId}` in the old beta docs; same value) |
+| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolId>:<marketId>:<marketAssetId>` |
 
 ## Market data
 
@@ -49,7 +51,7 @@ Each market in `data[]` has `marketId`, `name`, `network`, `protocol`, `marketRo
 | `interestRateModel` | Rate curve (for example `single-kink` with `optimalUtilization`, `slope1`, `slope2`) | decimal fractions |
 | `lastUpdateTimestamp` | Last hourly snapshot | Unix seconds |
 
-Real response (2026-10-23, `GET /beta/borrow/markets/?allowedNetworks=base&perPage=3`, trimmed to the USDC asset of one market):
+Real response (2026-10-23, `GET /v2/borrow/markets/?allowedNetworks=base&perPage=3`, trimmed to the USDC asset of one market):
 
 ```json
 {
@@ -70,10 +72,10 @@ List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last p
 
 ## Positions
 
-`GET /beta/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units).
+`GET /v2/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units). Position responses can also include the protocol's logo, URL and description.
 
 - The wallet-wide list includes **only markets with outstanding debt**. Supply-only and collateral-only positions are omitted; read them with the single-market or single-asset endpoints.
-- Asset filters and `minUsdAssetValueThreshold` (default 1 USD) can also drop a market.
+- A market appears only if an asset with nonzero `borrowedNative` remains after the asset filters and `minUsdAssetValueThreshold` (default 1 USD). Filtering out the debt asset therefore removes the whole market, including its collateral.
 - When combining results across markets, de-duplicate by `assets[].positionId`: the same economic position can appear in more than one market.
 - `assets[].balanceNative` / `balanceUsd` are the wallet's idle token balance (on 2026-10-23 the USDC entry showed `78995979`, the same as the wallet's idle USDC), not the supplied or borrowed amount. Use `suppliedNative` and `borrowedNative` for position size.
 
@@ -81,8 +83,8 @@ List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last p
 
 The flow matches vault transactions: context first, then one payload per action, then sign every returned action in order.
 
-1. `GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}`. The response has `currentSupplyStep`/`supplySteps`, `currentWithdrawStep`/`withdrawSteps`, `currentBorrowStep`/`borrowSteps` and `currentRepayStep`/`repaySteps`. Each step lists the transactions it produces, for example `["approve","supply"]`. Some protocols add `enableCollateral` or `enableController`; do not hard-code approve + supply.
-2. `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}` with `action` = `supply`, `withdraw`, `borrow` or `repay`, and either:
+1. `GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`. The response has `currentSupplyStep`/`supplySteps`, `currentWithdrawStep`/`withdrawSteps`, `currentBorrowStep`/`borrowSteps` and `currentRepayStep`/`repaySteps`. Each step lists the transactions it produces, for example `["approve","supply"]`. Some protocols add `enableCollateral` or `enableController`; do not hard-code approve + supply.
+2. `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` with `action` = `supply`, `withdraw`, `borrow` or `repay`, and either:
    - `amount`: integer string in the asset's **base units** (1 USDC = `1000000`), or
    - `all=true`: withdraw or repay the full amount.
 3. The response is `{currentActionIndex, actions[]}` with `actions[].tx = {to, chainId, data, value?}`. Sign and send each action in order and wait for each receipt.
@@ -114,8 +116,9 @@ See [Transaction safety](/ai-agents/transaction-safety).
 | - | - |
 | Unknown market | 404 `{"error":"Not Found","message":"Borrow market ... not found"}` (no `statusCode` field) |
 | Vault action such as `deposit` | 400 listing the four borrow actions |
-| No `x-api-key` | Borrow endpoints need an API key (they are not sold over x402) |
+| Asset not eligible for the action (Compound V3, Morpho, Fluid) | 400 |
+| No `x-api-key` | 402 with an [x402](/ai-agents/x402) payment offer (observed 2026-12-07 on `/v2/borrow/*` and the old beta-prefixed borrow URLs) |
 
 See [Errors](/api-reference/errors).
 
-Related: [Transaction flows](/concepts/transaction-flows), [Beta API reference](/api-reference/beta), [API conventions](/api-reference/conventions), [Glossary](/resources/glossary).
+Related: [Transaction flows](/concepts/transaction-flows), [Credits](/plans/credits), [API conventions](/api-reference/conventions), [Glossary](/resources/glossary).

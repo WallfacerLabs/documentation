@@ -6,7 +6,7 @@ description: "Start here for the vaults.fyi REST API: base URL, x-api-key auth, 
 
 This page is the starting point for the vaults.fyi REST API. It gives you the base URL, how to authenticate, a first request with its real response, and the conventions every endpoint shares: units, pagination, hidden defaults and errors. It ends with a map of every endpoint section. Read it before you write client code or let an agent call the API.
 
-The API serves DeFi vault data (APY, TVL, Reputation Score, fees, holders) and wallet portfolios, and it builds **unsigned**, ready-to-sign transaction payloads. The stable `/v2` surface covers 22 EVM networks. Solana (SVM), borrow markets, fixed-term (Pendle) and advanced analytics are in `/beta`. Cross-chain intents, CCTP bridging, vault holders and historical positions are in `/alpha`.
+The API serves DeFi vault data (APY, TVL, Reputation Score, fees, holders) and wallet portfolios, and it builds **unsigned**, ready-to-sign transaction payloads. The stable `/v2` surface covers 22 EVM networks and includes borrow markets (`/v2/borrow/...`, moved from `/beta` in week 47 of 2026). Solana (SVM), fixed-term (Pendle) and advanced analytics are in `/beta`. Cross-chain intents, CCTP bridging, vault holders and historical positions are in `/alpha`.
 
 ## Base URL and version prefixes
 
@@ -14,8 +14,8 @@ The base URL is `https://api.vaults.fyi` with **no** version suffix. Every path 
 
 | Prefix | Stability | Example |
 | - | - | - |
-| `/v2/...` | Stable; breaking changes get at least 30 days' notice (35 operations) | `https://api.vaults.fyi/v2/detailed-vaults` |
-| `/beta/...` | Stable in practice, shape may change without notice (32 operations) | `https://api.vaults.fyi/beta/svm/vaults` |
+| `/v2/...` | Stable; breaking changes get at least 30 days' notice (46 operations) | `https://api.vaults.fyi/v2/detailed-vaults` |
+| `/beta/...` | Stable in practice, shape may change without notice (21 operations) | `https://api.vaults.fyi/beta/svm/vaults` |
 | `/alpha/...` | Early access, may change without notice (11 operations) | `https://api.vaults.fyi/alpha/base/{vaultId}/holders` |
 
 The OpenAPI specs declare `servers: [{url: "https://api.vaults.fyi"}]`, and every spec path already starts with `/v2`, `/beta` or `/alpha`. If you configure `https://api.vaults.fyi/v2` as the base URL in a generated client, every request goes to `/v2/v2/...` and returns 404, and `/beta` and `/alpha` are unreachable. Set the base URL to `https://api.vaults.fyi`.
@@ -30,9 +30,9 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), except that borrow endpoints require a Pro key per the changelog (see [Borrowing](/concepts/borrowing)). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
 - **No key, v2 endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. You can pay per request with USDC on Base instead of using a key. See [x402](/ai-agents/x402).
-- **No key, beta, alpha and NRT endpoints:** these need an API key; they are not offered over x402.
+- **No key, beta, alpha and vault NRT (`/v2/nrt/*`) endpoints:** these need an API key; they are not offered over x402. Exceptions: borrow endpoints (`/v2/borrow/*`, and the old beta-prefixed borrow URLs) and `POST /beta/advanced-analytics` return a 402 x402 offer.
 - **Invalid key:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
 - **Public:** `GET /v2/health` needs no key.
 - **MCP is different.** The hosted MCP server takes the same key as `Authorization: Bearer <key>`, not `x-api-key`. See [MCP server](/ai-agents/mcp-server).
@@ -206,7 +206,7 @@ Branch on the HTTP status first. The full catalog, with real bodies, is on [Erro
 | 401 | Invalid key | No |
 | 402 | No `x-api-key` on a v2 endpoint: x402 payment challenge | No, add the key |
 | 403 | Credits exhausted (documented in the spec; not observed) | No, top up |
-| 404 | Unknown route, wrong HTTP method, or a beta resource not found | No |
+| 404 | Unknown route, wrong HTTP method, or a borrow market or beta resource not found | No |
 | 429 | Rate limit exceeded (documented; not observed) | Yes, after `x-ratelimit-reset` seconds |
 | 500 | Server error | At most once, then report |
 | 503, 504 | Upstream or gateway timeout; 504 carries `retry-after: 120` | Yes, with backoff |
@@ -230,8 +230,9 @@ Each section page links every endpoint page in it, with when to use each endpoin
 | [Portfolio](/api-reference/portfolio) | A wallet's positions, idle assets, returns, events and deposit suggestions | `/v2` |
 | [Transactions](/api-reference/transactions) | Build unsigned deposit, redeem and reward-claim payloads | `/v2` |
 | [Near real-time (NRT)](/api-reference/nrt) | Share price, total assets and total supply read live from chain | `/v2` |
+| [Borrowing](/concepts/borrowing) | Borrow markets, borrow positions and events, unsigned supply, withdraw, borrow and repay payloads | `/v2/borrow/...` |
 | [Health](/api-reference/health) | Public liveness check | `/v2` |
-| [Beta](/api-reference/beta) | Solana/SVM vaults, borrow markets, The Deep, fixed-term (Pendle), advanced analytics, partial returns | `/beta` |
+| [Beta](/api-reference/beta) | Solana/SVM vaults, The Deep, fixed-term (Pendle), advanced analytics, partial returns | `/beta` |
 | [Alpha](/api-reference/alpha) | Cross-chain intents, CCTP bridge, vault holders, historical positions and balances, daily flows | `/alpha` |
 
 Reference pages that apply to every section:

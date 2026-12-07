@@ -117,13 +117,31 @@ Every v2 operation, by exact spec path. Use `{vaultId}` exactly as returned by t
 | [`GET /v2/nrt/vault/{network}/{vaultId}/totalAssets`](/api-reference/nrt/get-vault-nrt-total-assets) | 1 | — |
 | [`GET /v2/nrt/vault/{network}/{vaultId}/underlyingAssetPrice`](/api-reference/nrt/get-vault-nrt-underlying-asset-price) | 1 | — |
 
+### Borrow markets
+
+| Endpoint | Base credits per call | Plus, per returned item |
+| - | -: | - |
+| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 | 5 per market, priced for the full `perPage` |
+| [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 | 5 per market, priced for the full `perPage` |
+| [`GET /v2/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 | — |
+| [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 | — |
+| [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 | 3 per data point |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 | — |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 | — |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 | — |
+| [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 | — |
+| [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 | — |
+| [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | 5 | — |
+
+The two market lists are priced for the full `perPage` you request, not for the markets actually returned: the default `perPage=50` costs 1 + 5 × 50 = 251 credits, `perPage=10` costs 51 and `perPage=1` costs 6 (x402 quotes observed 2026-12-07). The old beta-prefixed borrow URLs still work and cost the same.
+
 ### Health
 
 | Endpoint | Base credits per call | Plus, per returned item |
 | - | -: | - |
 | [`GET /v2/health`](/api-reference/health/health-check) | Free (no API key needed, not rate limited) | — |
 
-The NRT endpoints need an API key; they are not available over x402.
+The vault NRT endpoints (`/v2/nrt/*`) need an API key; they are not available over x402. The borrow endpoints, including borrow NRT, are payable over x402.
 
 The suffix endpoint costs 1 credit. It needs an API key with attribution enabled: without one it returns 400 and you are not charged. It returns an x402 challenge when called without a key, but a keyless call can't succeed, so don't buy it over x402. See [TVL attribution](/concepts/tvl-attribution).
 
@@ -145,22 +163,6 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 | [`GET /beta/svm/portfolio/idle-assets/{userAddress}/{assetAddress}`](/api-reference/svm/get-svm-idle-asset) | 1 | — |
 | [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | 3 | — |
 | [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | 5 | — |
-
-### Beta: Borrow markets
-
-| Endpoint | Base credits per call | Plus, per returned item |
-| - | -: | - |
-| [`GET /beta/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 6 | — (currently a flat 6 per call, however many markets are returned) |
-| [`GET /beta/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 6 | — |
-| [`GET /beta/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 | — |
-| [`GET /beta/borrow/markets/nrt/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 | — |
-| [`GET /beta/borrow/markets/historical/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 | 3 per data point |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 | — |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 | — |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 | — |
-| [`GET /beta/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 | — |
-| [`GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 | — |
-| [`GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | 5 | — |
 
 ### Beta: The Deep
 
@@ -195,9 +197,7 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 
 Advanced analytics per-item costs depend on the `select` fields, and they add up. For each returned item, add: `maxDrawdown` 2, `detailedVault` 3, `withdrawalPauseRatio` 2, `composition` 3, `utilizationRate` 3. Total = `1 + items × (sum of selected field costs)`.
 
-The three borrow-market endpoints (`/beta/borrow/markets/`, `/{network}` and `/{network}/{marketId}`) are billed under one price of 1 + 5, applied once per call, so each call currently costs 6 credits whatever the number of markets returned. The fixed-term market list costs 1 + 3 per market returned.
-
-The beta borrow and Solana (SVM) endpoints are priced products and stay billed at the costs above.
+The fixed-term market list costs 1 + 3 per market returned.
 
 ## Alpha endpoint costs
 
@@ -239,7 +239,7 @@ Requests sent **without** an API key to a v2 endpoint get an HTTP 402 [x402](/ai
 | `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (scheme `upto`, a maximum) | $0.004 | 1 + 1 × 1 = 2 |
 | `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (scheme `upto`, a maximum) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Historical endpoints use the `upto` scheme and settle only for the data points actually returned; other endpoints, including `/v2/detailed-vaults`, charge the quoted amount even if fewer items come back. x402 is available on `/v2/*` data endpoints and `POST /beta/advanced-analytics`; NRT, other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, borrow market lists, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Historical endpoints use the `upto` scheme and settle only for the data points actually returned; other endpoints, including `/v2/detailed-vaults`, charge the quoted amount even if fewer items come back. x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 

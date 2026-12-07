@@ -1,8 +1,8 @@
 # vaults.fyi
 
-> REST API for DeFi vault data (APY, TVL, Reputation Score), wallet portfolios and unsigned, ready-to-sign vault transactions across 22 EVM networks (v2, stable), plus Solana, borrow markets and other features in beta/alpha. Also a hosted MCP server and keyless x402 pay-per-request access.
+> REST API for DeFi vault data (APY, TVL, Reputation Score), wallet portfolios and unsigned, ready-to-sign vault transactions across 22 EVM networks, and lending/borrow markets (v2, stable), plus Solana and other features in beta/alpha. Also a hosted MCP server and keyless x402 pay-per-request access.
 
-Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~95k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~269k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
+Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~100k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API on 2026-10-23.
 
 Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/rules-for-agents.md), [API conventions](https://docs.vaults.fyi/api-reference/conventions.md)):
 
@@ -12,6 +12,7 @@ Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/
 - Vaults: `GET /v2/detailed-vaults` (search, filter, rank), `GET /v2/detailed-vaults/{network}/{vaultId}` (one vault; also `/apy`, `/tvl`), `GET /v2/vaults` (cheap ID list, all networks). History: `GET /v2/historical/{network}/{vaultId}/apy` (also `/tvl`, `/sharePrice`).
 - Portfolio: `GET /v2/portfolio/positions/{userAddress}`, `GET /v2/portfolio/idle-assets/{userAddress}`, `GET /v2/portfolio/best-deposit-options/{userAddress}`, `GET /v2/portfolio/best-vault/{userAddress}`.
 - Transactions: `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, then `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}?assetAddress=...&amount=...`. `userAddress` comes before `network`. Rewards: `GET /v2/transactions/rewards/context/{userAddress}`, then `GET /v2/transactions/rewards/claim/{userAddress}?claimIds=...&claimIds=...`.
+- Borrow markets (v2 since Week 47, 2026; the old beta-prefixed borrow URLs still answer): `GET /v2/borrow/markets/` (all networks, no default scope), `GET /v2/borrow/markets/{network}/{marketId}`, `GET /v2/borrow/portfolio/positions/{userAddress}`, then `GET /v2/borrow/markets/transactions/context/...` and `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` (`supply`, `withdraw`, `borrow`, `repay`). Borrow paths take network names only (no CAIP-2) and `perPage` up to 1000. Guide: [Borrowing](https://docs.vaults.fyi/concepts/borrowing.md).
 - `network` is a name (`base`, `mainnet`, `arbitrum`) or CAIP-2 (`eip155:8453`), never `ethereum` or a bare chain ID. Take `vaultId` from list responses: it is usually the vault address but can be a non-address ID.
 - Units: APY is a decimal fraction net of fees (`0.0551` = 5.51%), read from `apy.<window>.total` (= `base` + `reward`). Token amounts are base-unit integer strings (1 USDC = `"1000000"`). `tvl.usd` and other USD values are decimal strings. Timestamps are Unix seconds. `score.vaultScore` is unrounded, in the range 0–100 (observed 27.5–99.1).
 - Hidden defaults: `allowedNetworks` defaults to 4 networks (base, mainnet, arbitrum, optimism) on `/v2/detailed-vaults` and the `/v2/portfolio/*` endpoints; pass every network you need. `minTvl` defaults to 100000 USD. `sortOrder` defaults to `asc`: send `sortOrder=desc` to rank best first.
@@ -23,10 +24,10 @@ Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/
 
 This file is a condensed core of the vaults.fyi docs (under 100k tokens): agent rules, conventions, errors, recipes, concepts, plans, and a short summary of every v2 endpoint (purpose, required parameters, defaults, traps, cost).
 Endpoint summaries and recipes link to their full `.md` page. Open that page when you need the exact parameter or response schema, more request/response examples, or the recipe code in another language (curl, Python, TypeScript).
-[llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~269k tokens) has every page in full; use it for search or RAG, not for pasting whole. Each page here starts with `# Title` and a `Source:` line.
+[llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens) has every page in full; use it for search or RAG, not for pasting whole. Each page here starts with `# Title` and a `Source:` line.
 
 Sections not in this core file:
-- [llms-full-beta-alpha.txt](https://docs.vaults.fyi/llms-full-beta-alpha.txt): Beta and alpha endpoint reference (Solana, borrow markets, The Deep, Pendle fixed term, analytics, cross-chain intents, CCTP, holders, historical positions)
+- [llms-full-beta-alpha.txt](https://docs.vaults.fyi/llms-full-beta-alpha.txt): Beta and alpha endpoint reference (Solana, The Deep, Pendle fixed term, analytics, cross-chain intents, CCTP, holders, historical positions)
 - [llms-full-sdk.txt](https://docs.vaults.fyi/llms-full-sdk.txt): TypeScript and Python SDK quickstart, method reference and tutorials
 - [llms-full-resources.txt](https://docs.vaults.fyi/llms-full-resources.txt): Use cases, case studies, brand kit, glossary, FAQ, changelog
 - [llms-full-agents-methodology.txt](https://docs.vaults.fyi/llms-full-agents-methodology.txt): Methodology (APY calculation, Reputation Score, benchmark rates, indexing) and the MCP server page
@@ -46,7 +47,8 @@ This page explains what the vaults.fyi API does and how to make your first reque
 | History and benchmarks | APY, TVL and share-price time series; USD and ETH benchmark rates | `GET /v2/historical/{network}/{vaultId}`, `GET /v2/benchmarks/{network}` |
 | Transactions | Unsigned, ready-to-sign deposit, redeem, queued-withdrawal and reward-claim calls sent straight to the protocol contract | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` |
 | Portfolio | A wallet's vault positions, idle tokens, returns, events and deposit suggestions | `GET /v2/portfolio/positions/{userAddress}`, `GET /v2/portfolio/idle-assets/{userAddress}` |
-| Beta surfaces | Borrow markets, Solana (SVM) vaults, advanced analytics, fixed-term markets | `/beta/...` (may change before general availability) |
+| Borrow markets | Lending markets, a wallet's supplied and borrowed positions, unsigned supply, withdraw, borrow and repay payloads | `GET /v2/borrow/markets/`, `GET /v2/borrow/portfolio/positions/{userAddress}` |
+| Beta surfaces | Solana (SVM) vaults, advanced analytics, fixed-term markets | `/beta/...` (may change before general availability) |
 
 Coverage: 3,000+ vaults (taken from `GET /v2/vaults`), 80+ protocols (126 protocol IDs from `GET /v2/protocols` on 2026-10-23), 22 EVM networks (`GET /v2/networks`), plus Solana vaults on the Beta SVM endpoints. Use the reference endpoints for current numbers rather than these counts. See [Supported protocols and networks](/concepts/supported-protocols).
 
@@ -81,7 +83,7 @@ Source: https://docs.vaults.fyi/api-reference/overview
 
 This page is the starting point for the vaults.fyi REST API. It gives you the base URL, how to authenticate, a first request with its real response, and the conventions every endpoint shares: units, pagination, hidden defaults and errors. It ends with a map of every endpoint section. Read it before you write client code or let an agent call the API.
 
-The API serves DeFi vault data (APY, TVL, Reputation Score, fees, holders) and wallet portfolios, and it builds **unsigned**, ready-to-sign transaction payloads. The stable `/v2` surface covers 22 EVM networks. Solana (SVM), borrow markets, fixed-term (Pendle) and advanced analytics are in `/beta`. Cross-chain intents, CCTP bridging, vault holders and historical positions are in `/alpha`.
+The API serves DeFi vault data (APY, TVL, Reputation Score, fees, holders) and wallet portfolios, and it builds **unsigned**, ready-to-sign transaction payloads. The stable `/v2` surface covers 22 EVM networks and includes borrow markets (`/v2/borrow/...`, moved from `/beta` in week 47 of 2026). Solana (SVM), fixed-term (Pendle) and advanced analytics are in `/beta`. Cross-chain intents, CCTP bridging, vault holders and historical positions are in `/alpha`.
 
 ## Base URL and version prefixes
 
@@ -89,8 +91,8 @@ The base URL is `https://api.vaults.fyi` with **no** version suffix. Every path 
 
 | Prefix | Stability | Example |
 | - | - | - |
-| `/v2/...` | Stable; breaking changes get at least 30 days' notice (35 operations) | `https://api.vaults.fyi/v2/detailed-vaults` |
-| `/beta/...` | Stable in practice, shape may change without notice (32 operations) | `https://api.vaults.fyi/beta/svm/vaults` |
+| `/v2/...` | Stable; breaking changes get at least 30 days' notice (46 operations) | `https://api.vaults.fyi/v2/detailed-vaults` |
+| `/beta/...` | Stable in practice, shape may change without notice (21 operations) | `https://api.vaults.fyi/beta/svm/vaults` |
 | `/alpha/...` | Early access, may change without notice (11 operations) | `https://api.vaults.fyi/alpha/base/{vaultId}/holders` |
 
 The OpenAPI specs declare `servers: [{url: "https://api.vaults.fyi"}]`, and every spec path already starts with `/v2`, `/beta` or `/alpha`. If you configure `https://api.vaults.fyi/v2` as the base URL in a generated client, every request goes to `/v2/v2/...` and returns 404, and `/beta` and `/alpha` are unreachable. Set the base URL to `https://api.vaults.fyi`.
@@ -101,9 +103,9 @@ What each stability level promises is covered in [Versioning and stability](/api
 
 curl / Python / TypeScript versions of this page's code: https://docs.vaults.fyi/api-reference/overview.md
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), except that borrow endpoints require a Pro key per the changelog (see [Borrowing](/concepts/borrowing)). Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
 - **No key, v2 endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. You can pay per request with USDC on Base instead of using a key. See [x402](/ai-agents/x402).
-- **No key, beta, alpha and NRT endpoints:** these need an API key; they are not offered over x402.
+- **No key, beta, alpha and vault NRT (`/v2/nrt/*`) endpoints:** these need an API key; they are not offered over x402. Exceptions: borrow endpoints (`/v2/borrow/*`, and the old beta-prefixed borrow URLs) and `POST /beta/advanced-analytics` return a 402 x402 offer.
 - **Invalid key:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
 - **Public:** `GET /v2/health` needs no key.
 - **MCP is different.** The hosted MCP server takes the same key as `Authorization: Bearer <key>`, not `x-api-key`. See [MCP server](/ai-agents/mcp-server).
@@ -316,7 +318,7 @@ All examples use the base URL `https://api.vaults.fyi` and the header `x-api-key
 
 Fields named `apyComposite.totalApy` and `apyComposite.intrinsicApy` appear only on nested vaults. There are no top-level `baseApy`, `rewardApy` or `totalApy` fields.
 
-Other rates use the same decimal-fraction unit: fees (`performanceFee: 0.1` = 10%), beta borrow `supplyRate` / `borrowRate` / `utilizationRate`, and beta fixed-term `fixedApy`. Beta SVM APYs have used decimal fractions since week 33 of 2026 (see the [changelog](/resources/changelog)).
+Other rates use the same decimal-fraction unit: fees (`performanceFee: 0.1` = 10%), borrow-market `supplyRate` / `borrowRate` / `utilizationRate`, and beta fixed-term `fixedApy`. Beta SVM APYs have used decimal fractions since week 33 of 2026 (see the [changelog](/resources/changelog)).
 
 Real response from `GET /v2/detailed-vaults/base/0xbeeff2490FEffa212faC2f6553682C219E6a8845/apy` (complete):
 
@@ -378,15 +380,15 @@ There is no `nextPage` key, so this is the last page.
 | Form | Example | Accepted |
 | - | - | - |
 | Network name (slug) | `base`, `mainnet`, `arbitrum`, `mega-eth` | Everywhere a network is accepted |
-| CAIP-2 | `eip155:8453` | Everywhere except `/beta/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
+| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
 | Bare chain ID | `8453` | **Never.** In a path it returns 400; in `allowedNetworks` it is echoed in `errors.unsupportedNetworks` |
 | `ethereum` | — | **Never.** Ethereum L1 is `mainnet` (or `eip155:1`) |
 
 Where networks appear:
 
-- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, beta borrow and fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
+- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, borrow markets, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
 - **Query** `network` (single value) on `/v2/vaults` and `/v2/assets`.
-- **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/beta/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
+- **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, borrow markets, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/v2/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
 - **Path** `{srcNetwork}` / `{dstNetwork}` on alpha CCTP. Gnosis is in the enum but rejected ("Network gnosis is not supported for CCTP").
 - **Solana** has no network param. It is served only by `/beta/svm/*`.
 
@@ -407,7 +409,7 @@ These endpoints return data **only** for `base`, `mainnet`, `arbitrum` and `opti
 - `/beta/advanced-analytics`
 - `/alpha/historical-balances/{userAddress}/{timestamp}`
 
-`/v2/vaults`, `/v2/assets`, `/beta/borrow/markets/` and `/beta/borrow/portfolio/positions/{userAddress}` have **no** default network scope.
+`/v2/vaults`, `/v2/assets`, `/v2/borrow/markets/` and `/v2/borrow/portfolio/positions/{userAddress}` have **no** default network scope.
 
 Example. The largest USDT0 vault (Aave Plasma USDT0, about $813M TVL) is invisible under the default scope:
 
@@ -443,7 +445,7 @@ The 4-network default and ascending sort order are part of the v2 contract and w
 | `allowedProtocols` / `disallowedProtocols` | `/v2/protocols` | A protocol `name` (`morpho`) or a `protocolId` (`morpho-v2`). Some IDs contain spaces (`aave-collateral vault-v3`) and must be URL-encoded. |
 | `curators` | `name` from `/v2/curators` | Full organisation names, e.g. `Steakhouse Financial`; a partial name such as `Steakhouse` matches nothing. Unknown names return an empty result with **no** `errors` echo, so resolve user input against `/v2/curators` first (case-insensitive substring match on `name`/`displayName`, then send the exact `name`). |
 | `tags` | `/v2/tags` | Exact tag names from `/v2/tags` (`Liquid Staking`, `RWA`). Matching is case-insensitive (observed 2026-10-23: `liquid staking` returns the same vaults as `Liquid Staking`), but abbreviations do not match: `tags=lst` returns 200 with empty `data`. |
-| `marketId`, `assetId` (beta borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/beta/borrow/markets/` | `marketId` looks like `<rootAddress>-<marketHash>`. |
+| `marketId`, `marketAssetId` (borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/v2/borrow/markets/` | `marketId` looks like `<rootAddress>-<marketHash>`. |
 
 Path order is fixed: **user, then network, then vault**. For example `/v2/transactions/context/{userAddress}/{network}/{vaultId}` and `/v2/portfolio/positions/{userAddress}/{network}/{vaultId}`. Putting the network first returns 400.
 
@@ -487,7 +489,7 @@ How common clients serialize lists:
 | Item | Behavior |
 | - | - |
 | Request params | `page` (0-based, default `0`) and `perPage` (default 50 on most endpoints) |
-| `perPage` maximum | 5000 on `/v2/vaults`, `/v2/assets`, `/v2/detailed-vaults`, `/beta/svm/*` lists, `/beta/fixed-term/`, `/beta/amm/deep/detailed-vaults`, `/beta/advanced-analytics`; 20000 on `/v2/historical/*`, `/v2/historical-benchmarks/*`, `/beta/borrow/markets/historical/*`; 1000 on `/beta/borrow/markets/*` lists, borrow events and SVM events, and `/alpha/{network}/{vaultId}/holders` (default 100); 366 on alpha daily flows (default 100) |
+| `perPage` maximum | 5000 on `/v2/vaults`, `/v2/assets`, `/v2/detailed-vaults`, `/beta/svm/*` lists, `/beta/fixed-term/`, `/beta/amm/deep/detailed-vaults`, `/beta/advanced-analytics`; 20000 on `/v2/historical/*`, `/v2/historical-benchmarks/*`, `/v2/borrow/markets/historical/*`; 1000 on `/v2/borrow/markets/*` lists, borrow events and SVM events, and `/alpha/{network}/{vaultId}/holders` (default 100); 366 on alpha daily flows (default 100) |
 | `perPage` minimum | 1. `perPage=0` returns 400 "Number must be greater than 0", although the spec says minimum 0. |
 | Response envelope | `{ "itemsOnPage": n, "nextPage"?: n+1, "data": [...], "errors"?: {...} }` |
 | Last page | `nextPage` is **omitted**, never `null`. The server omits it even when the last page is exactly full. |
@@ -579,7 +581,7 @@ List endpoints with filters return HTTP 200 even when a filter value is unknown.
 | Key | Endpoints |
 | - | - |
 | `errors.unsupportedNetworks`, `errors.unsupportedAssets`, `errors.unsupportedProtocols` | `/v2/detailed-vaults`, `/v2/portfolio/*`, `/beta/advanced-analytics`, and other vault lists with these filters |
-| `errors.unsupportedCollateralAssets`, `errors.unsupportedBorrowAssets` | `/beta/borrow/markets/` lists |
+| `errors.unsupportedCollateralAssets`, `errors.unsupportedBorrowAssets` | `/v2/borrow/markets/` lists |
 
 Example: `allowedNetworks=ethereum` returns `{"itemsOnPage":0,"data":[],"errors":{"unsupportedNetworks":["ethereum"],...}}`.
 
@@ -603,8 +605,8 @@ Defaults hide data. Values come from the OpenAPI specs and were confirmed live w
 | `GET /beta/fixed-term/` | 4 networks | 100000 | **`sortBy=tvl`, `sortOrder=desc`** | n/a | n/a | — |
 | `GET /beta/svm/detailed-vaults` | n/a (Solana) | 100000 | `sortOrder=asc` | n/a | n/a | — |
 | `POST /beta/advanced-analytics` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `allowCorrupted=false` |
-| `GET /beta/borrow/markets/` | all networks | none | — | n/a | n/a | `perPage` ≤ 1000 |
-| `GET /beta/borrow/portfolio/positions/{userAddress}` | all networks | n/a | `sortOrder=asc` | n/a | n/a | `minUsdAssetValueThreshold=1` |
+| `GET /v2/borrow/markets/` | all networks | none | — | n/a | n/a | `perPage` ≤ 1000 |
+| `GET /v2/borrow/portfolio/positions/{userAddress}` | all networks | n/a | `sortOrder=asc` | n/a | n/a | `minUsdAssetValueThreshold=1` |
 | `GET /alpha/historical-balances/{userAddress}/{timestamp}` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `apyInterval=7day`, `minUsdAssetValueThreshold=1` |
 
 Consequences:
@@ -682,7 +684,7 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 | 401 | Key sent but invalid | [401](#401-invalid-api-key) | No |
 | 402 | No `x-api-key` on a v2 endpoint (except `/v2/health` and `/v2/nrt/*`) | [x402 challenge](#402-payment-required-no-api-key) | No, add the key or pay |
 | 403 | Credits exhausted: the key's credit balance has reached zero | [403](#403-credits-exhausted) | No, top up |
-| 404 | Unknown route or wrong HTTP method; beta resource not found | [404](#404-not-found) | No |
+| 404 | Unknown route or wrong HTTP method; borrow market or beta resource not found | [404](#404-not-found) | No |
 | 408 | Server timeout on portfolio positions, events and returns (body `{message, errorId?}`; not observed live) | — | Yes, later, with backoff |
 | 422 | Listed in the spec, but request validation errors are returned as 400, not 422 | — | No |
 | 429 | Rate limit exceeded | [429](#429-rate-limit-exceeded) | Yes, after `Retry-After` |
@@ -821,13 +823,13 @@ An unknown path or a wrong HTTP method returns a route 404 (there is no 405). `G
 
 The correct path is `/v2/portfolio/positions/{userAddress}`. A route 404 almost always means a typo, a missing `/portfolio/` or `/v2` segment, or a doubled `/v2/v2`. Copy paths from the endpoint pages or the OpenAPI spec.
 
-Beta resources that don't exist return 404 **without** `statusCode`. `GET /beta/borrow/markets/base/0xdeadbeef-0x00` (complete):
+Borrow markets and some beta resources that don't exist return 404 **without** `statusCode`. `GET /v2/borrow/markets/base/0xdeadbeef-0x00` (complete, observed 2026-12-07):
 
 ```json
 { "error": "Not Found", "message": "Borrow market 0xdeadbeef-0x00 on network base not found" }
 ```
 
-v2 and beta disagree here: the same "not found" case is 400 in v2 and 404 in beta.
+Not-found handling differs by endpoint family: an unknown borrow market returns 404 without `statusCode`, while other v2 not-found cases (an unknown vault, for example) return 400.
 
 ## 429: rate limit exceeded
 
@@ -888,7 +890,7 @@ List endpoints don't return 400 for unknown filter values. They return 200, an e
 {"itemsOnPage":0,"data":[],"errors":{"unsupportedNetworks":["ethereum"],"unsupportedAssets":[],"unsupportedProtocols":[]}}
 ```
 
-Treat any non-empty `errors.unsupported*` array as a client error. Beta borrow lists use `unsupportedCollateralAssets` and `unsupportedBorrowAssets`.
+Treat any non-empty `errors.unsupported*` array as a client error. Borrow market lists (`/v2/borrow/markets/`) also use `unsupportedCollateralAssets` and `unsupportedBorrowAssets`.
 
 ## Debugging empty results
 
@@ -3267,7 +3269,7 @@ Payloads from `/v2/transactions/*` already include the attribution suffix, so de
 
 - [Transaction safety](/ai-agents/transaction-safety): what to verify before signing.
 - [Portfolio tracking](/concepts/portfolio-tracking): positions after the transaction.
-- [Borrowing](/concepts/borrowing): the Beta borrow-market equivalent (`supply`, `withdraw`, `borrow`, `repay`).
+- [Borrowing](/concepts/borrowing): the borrow-market equivalent (`/v2/borrow/...`) (`supply`, `withdraw`, `borrow`, `repay`).
 - [API conventions](/api-reference/conventions) (units, networks), [Errors](/api-reference/errors), [Glossary](/resources/glossary).
 - Endpoint reference: [Get transaction context](/api-reference/transactions/get-transaction-context), [Get transaction payload](/api-reference/transactions/get-transaction-payload). OpenAPI JSON: `https://api.vaults.fyi/v2/documentation/json`.
 
@@ -3474,7 +3476,7 @@ curl -s --get "https://api.vaults.fyi/v2/detailed-vaults" \
   --data-urlencode "allowedNetworks=mainnet"
 ```
 
-Protocol matching differs by endpoint. v2 detailed vaults, positions, `/v2/vaults` and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive. Beta borrow markets also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
+Protocol matching differs by endpoint. v2 detailed vaults, positions, `/v2/vaults` and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive. Borrow markets (`/v2/borrow/*`) also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
 
 ### Protocols by name
 
@@ -3508,39 +3510,23 @@ New protocols and networks go through review and integration before they appear 
 Related: [Vault discovery](/concepts/vault-discovery), [API conventions](/api-reference/conventions), [Glossary](/resources/glossary).
 
 
-# Borrowing (Beta)
+# Borrowing
 Source: https://docs.vaults.fyi/concepts/borrowing
 
-> Beta borrow-market API: list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts.
+> Borrow-market API (stable v2, /v2/borrow/...): list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts.
 
-This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are **Beta** (`/beta/borrow/...`): they work but may change before general availability ([Versioning](/api-reference/versioning)). Auth is the same as v2: `x-api-key` header on `https://api.vaults.fyi`.
+This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth is the same as the rest of v2: `x-api-key` header on `https://api.vaults.fyi`. Per the changelog (week 47, 2026), borrow endpoints require a Pro API key.
 
-## Endpoints
-
-| Need | Endpoint |
-| - | - |
-| List markets (all networks) | `GET /beta/borrow/markets/` |
-| List markets on one network | `GET /beta/borrow/markets/{network}` |
-| One market | `GET /beta/borrow/markets/{network}/{marketId}` |
-| Market asset history | `GET /beta/borrow/markets/historical/{network}/{marketId}/{assetId}` |
-| Market asset current state | `GET /beta/borrow/markets/nrt/{network}/{marketId}/{assetId}` |
-| Wallet positions with debt | `GET /beta/borrow/portfolio/positions/{userAddress}` |
-| Wallet position in one market | `GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}` |
-| Wallet position for one asset | `GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{assetId}` |
-| Wallet events for one asset | `GET /beta/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{assetId}` |
-| Transaction context | `GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}` |
-| Transaction payload | `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}?amount=<base units>` or `?all=true` |
-
-Credit costs: see [Credits](/plans/credits).
+Supported markets include Aave V4 Standard Spoke markets on Ethereum, which use the same normalized market, position and transaction model as the other protocols.
 
 ## Identifiers
 
 | Id | Where to get it | Format |
 | - | - | - |
 | `network` | — | Network slug (`base`, `mainnet`, ...). The borrow endpoints document slugs only. |
-| `marketId` | `data[].marketId` from `GET /beta/borrow/markets/` | Morpho: `<marketRootAddress>-<market hash>`, for example `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f...4bc10` |
-| `assetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address |
-| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolId>:<marketId>:<assetId>` |
+| `marketId` | `data[].marketId` from `GET /v2/borrow/markets/` | Morpho: `<marketRootAddress>-<market hash>`, for example `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f...4bc10` |
+| `marketAssetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address. Path param `{marketAssetId}` (called `{assetId}` in the old beta docs; same value) |
+| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolId>:<marketId>:<marketAssetId>` |
 
 ## Market data
 
@@ -3558,31 +3544,14 @@ Each market in `data[]` has `marketId`, `name`, `network`, `protocol`, `marketRo
 | `interestRateModel` | Rate curve (for example `single-kink` with `optimalUtilization`, `slope1`, `slope2`) | decimal fractions |
 | `lastUpdateTimestamp` | Last hourly snapshot | Unix seconds |
 
-Real response (2026-10-23, `GET /beta/borrow/markets/?allowedNetworks=base&perPage=3`, trimmed to the USDC asset of one market):
-
-```json
-{
-  "marketId": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f0890186d7a66059699e522930c4cbe78ffbccb468c577daa5bc4bc10",
-  "name": "Morpho cbZEC/USDC",
-  "assetsData": [{
-    "marketAssetId": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    "asset": { "symbol": "USDC", "decimals": 6 },
-    "supplyRate": 0.05889636471885011, "borrowRate": 0.065439929251584, "utilizationRate": 0.9000065463460828,
-    "totalSupplied": { "usd": "21687.86178610278", "native": "21690970536" },
-    "availableToBorrow": { "usd": "2168.644202361231", "native": "2168955057" },
-    "assetConfig": { "isBorrowEnabled": true, "borrowInterestFeeRate": 0 }
-  }]
-}
-```
-
 List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last page). Filters: `allowedNetworks`, `allowedCollateralAssets`, `allowedBorrowAssets`, `allowedProtocols`, `minTvl`, `maxTvl` and their `disallowed*` counterparts; repeat the key for multiple values.
 
 ## Positions
 
-`GET /beta/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units).
+`GET /v2/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units). Position responses can also include the protocol's logo, URL and description.
 
 - The wallet-wide list includes **only markets with outstanding debt**. Supply-only and collateral-only positions are omitted; read them with the single-market or single-asset endpoints.
-- Asset filters and `minUsdAssetValueThreshold` (default 1 USD) can also drop a market.
+- A market appears only if an asset with nonzero `borrowedNative` remains after the asset filters and `minUsdAssetValueThreshold` (default 1 USD). Filtering out the debt asset therefore removes the whole market, including its collateral.
 - When combining results across markets, de-duplicate by `assets[].positionId`: the same economic position can appear in more than one market.
 - `assets[].balanceNative` / `balanceUsd` are the wallet's idle token balance (on 2026-10-23 the USDC entry showed `78995979`, the same as the wallet's idle USDC), not the supplied or borrowed amount. Use `suppliedNative` and `borrowedNative` for position size.
 
@@ -3590,24 +3559,13 @@ List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last p
 
 The flow matches vault transactions: context first, then one payload per action, then sign every returned action in order.
 
-1. `GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}`. The response has `currentSupplyStep`/`supplySteps`, `currentWithdrawStep`/`withdrawSteps`, `currentBorrowStep`/`borrowSteps` and `currentRepayStep`/`repaySteps`. Each step lists the transactions it produces, for example `["approve","supply"]`. Some protocols add `enableCollateral` or `enableController`; do not hard-code approve + supply.
-2. `GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}` with `action` = `supply`, `withdraw`, `borrow` or `repay`, and either:
+1. `GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`. The response has `currentSupplyStep`/`supplySteps`, `currentWithdrawStep`/`withdrawSteps`, `currentBorrowStep`/`borrowSteps` and `currentRepayStep`/`repaySteps`. Each step lists the transactions it produces, for example `["approve","supply"]`. Some protocols add `enableCollateral` or `enableController`; do not hard-code approve + supply.
+2. `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` with `action` = `supply`, `withdraw`, `borrow` or `repay`, and either:
    - `amount`: integer string in the asset's **base units** (1 USDC = `1000000`), or
    - `all=true`: withdraw or repay the full amount.
 3. The response is `{currentActionIndex, actions[]}` with `actions[].tx = {to, chainId, data, value?}`. Sign and send each action in order and wait for each receipt.
 
 Vault actions (`deposit`, `redeem`) are rejected with HTTP 400 listing `supply`, `withdraw`, `borrow`, `repay`. Here `withdraw` means withdrawing supplied assets from a borrow market; for vaults the equivalent action is `redeem`.
-
-Real response (2026-10-23, `supply` with `amount=1000000`, data trimmed):
-
-```json
-{ "currentActionIndex": 0,
-  "actions": [
-    { "name": "Approve USDC for Morpho cbZEC/USDC borrow market",
-      "tx": { "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "chainId": 8453, "data": "0x095ea7b3...000f4240" } },
-    { "name": "Supply USDC to Morpho cbZEC/USDC borrow market",
-      "tx": { "to": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb", "chainId": 8453, "data": "0xa99aad89...fffc69deb" } } ] }
-```
 
 ### Safety before signing a borrow or withdraw
 
@@ -3623,11 +3581,170 @@ See [Transaction safety](/ai-agents/transaction-safety).
 | - | - |
 | Unknown market | 404 `{"error":"Not Found","message":"Borrow market ... not found"}` (no `statusCode` field) |
 | Vault action such as `deposit` | 400 listing the four borrow actions |
-| No `x-api-key` | Borrow endpoints need an API key (they are not sold over x402) |
+| Asset not eligible for the action (Compound V3, Morpho, Fluid) | 400 |
+| No `x-api-key` | 402 with an [x402](/ai-agents/x402) payment offer (observed 2026-12-07 on `/v2/borrow/*` and the old beta-prefixed borrow URLs) |
 
 See [Errors](/api-reference/errors).
 
-Related: [Transaction flows](/concepts/transaction-flows), [Beta API reference](/api-reference/beta), [API conventions](/api-reference/conventions), [Glossary](/resources/glossary).
+Related: [Transaction flows](/concepts/transaction-flows), [Credits](/plans/credits), [API conventions](/api-reference/conventions), [Glossary](/resources/glossary).
+
+The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/concepts/borrowing.md.
+
+
+# List borrow markets on all networks
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-markets
+
+`GET /v2/borrow/markets/` · Cost: 1 credit + 5 per market returned
+
+Lists borrow markets with per-asset `supplyRate`, `borrowRate` and `utilizationRate` (decimal fractions), totals supplied/borrowed (base units + USD), caps and risk parameters. No default network scope (all networks). Filters on collateral/borrow assets, protocols and TVL (USD); if you send both an allow and a deny filter, the allow filter wins. Unknown asset filters are echoed in `errors.unsupportedCollateralAssets` / `unsupportedBorrowAssets`. Paginated: `perPage` 1-1000. The trailing-slash-free path /v2/borrow/markets also works. Collateral-only `assetsData` entries (`assetConfig.isBorrowEnabled=false`, e.g. Morpho market collateral) OMIT `totalSupplied`, `totalBorrowed`, `supplyRate`, `borrowRate` and `utilizationRate`: read them with `.get()`, and take market size from the borrowable asset's entry.
+
+- Other optional: `allowedNetworks`, `disallowedNetworks`, `allowedCollateralAssets`, `disallowedCollateralAssets`, `allowedBorrowAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `maxTvl`.
+- Array parameters (`allowedNetworks`, `disallowedNetworks`, `allowedCollateralAssets`, `disallowedCollateralAssets`, `allowedBorrowAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
+- Paginated: `page` from 0, `perPage` 1–1000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
+- Parameter traps: `allowedNetworks`: Names only: CAIP-2 IDs such as `eip155:1` return 400 (invalid_enum_value) on /v2/borrow/*. `disallowedNetworks`: CAIP-2 IDs are NOT accepted on /v2/borrow/* (400 invalid_enum_value). `disallowedNetworks`: Ignored when `allowedNetworks` is set. `disallowedCollateralAssets`: Ignored when `allowedCollateralAssets` is set. `disallowedBorrowAssets`: Ignored when `allowedBorrowAssets` is set. `allowedProtocols`: Guessed IDs such as `aave-v3` return 200 with empty `data` and the value in `errors.unsupportedProtocols`. `disallowedProtocols`: Ignored when `allowedProtocols` is set (the allow-list wins).
+- Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`, `errors`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-markets.md (OpenAPI `operationId` `listBorrowMarkets`).
+
+
+# List borrow markets on one network
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-markets-by-network
+
+`GET /v2/borrow/markets/{network}` · Cost: 1 credit + 5 per market returned
+
+Same as /v2/borrow/markets/ restricted to one network (name only, e.g. `base`; CAIP-2 not accepted on borrow endpoints). Paginated: `perPage` 1-1000. Collateral-only `assetsData` entries (`assetConfig.isBorrowEnabled=false`, e.g. Morpho market collateral) OMIT `totalSupplied`, `totalBorrowed`, `supplyRate`, `borrowRate` and `utilizationRate`: read them with `.get()`, and take market size from the borrowable asset's entry.
+
+- Required: `network` (path).
+- Other optional: `allowedNetworks`, `disallowedNetworks`, `allowedCollateralAssets`, `disallowedCollateralAssets`, `allowedBorrowAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `maxTvl`.
+- Array parameters (`allowedNetworks`, `disallowedNetworks`, `allowedCollateralAssets`, `disallowedCollateralAssets`, `allowedBorrowAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
+- Paginated: `page` from 0, `perPage` 1–1000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedNetworks`, `disallowedNetworks`, `disallowedCollateralAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`.
+- Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`, `errors`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-markets-by-network.md (OpenAPI `operationId` `listBorrowMarketsByNetwork`).
+
+
+# Get one borrow market with pairs and risk parameters
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market
+
+`GET /v2/borrow/markets/{network}/{marketId}` · Cost: 6 credits
+
+Returns one borrow market: per-asset rates (decimal fractions), totals, caps, interest-rate model, collateral/borrow pairs with LTV and liquidation parameters, and oracle prices. A market that does not exist returns 404 (borrow endpoints use 404; vault endpoints use 400 for not-found).
+
+- Required: `network` (path), `marketId` (path).
+- Response (200) top-level fields: `market`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market.md (OpenAPI `operationId` `getBorrowMarket`).
+
+
+# Get live rates and liquidity of a market asset
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-asset-nrt-data
+
+`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}` · Cost: 1 credit
+
+Returns near-real-time data for one asset in one borrow market: current `supplyRate`, `borrowRate`, `utilizationRate` (decimal fractions), totals supplied/borrowed and available liquidity (base units + USD), oracle prices. `marketAssetId` is `assetsData[].marketAssetId` from the market list.
+
+- Required: `network` (path), `marketId` (path), `marketAssetId` (path).
+- Response (200) top-level fields: `oraclePriceUsd`, `collateralToBorrowAssetOraclePrice`, `supplyRate`, `borrowRate`, `utilizationRate`, `totalSupplied`, `totalBorrowed`, `availableLiquidity`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-asset-nrt-data.md (OpenAPI `operationId` `getBorrowMarketNrtData`).
+
+
+# Get rate and liquidity history of a market asset
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-historical-data
+
+`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` · Cost: 3 credits + 3 per data point
+
+Returns a time series for one asset of one borrow market: `supplyRate`, `borrowRate`, `utilizationRate` (decimal fractions), totals supplied/borrowed (base units + USD), indexes, `timestamp` (Unix seconds). Oldest first from `fromTimestamp` (default 0). Paginated (`perPage` up to 20000).
+
+- Required: `network` (path), `marketId` (path), `marketAssetId` (path).
+- Defaults: `granularity`="1hour", `fromTimestamp`=0.
+- Other optional: `toTimestamp`.
+- Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
+- Parameter traps: `fromTimestamp`: Start of the window, Unix seconds (not milliseconds; values >= 1e11 return 400). `toTimestamp`: A value before fromTimestamp returns 200 with empty data.
+- Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-historical-data.md (OpenAPI `operationId` `getBorrowMarketHistoricalData`).
+
+
+# List a wallet's borrow-market positions
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-positions
+
+`GET /v2/borrow/portfolio/positions/{userAddress}` · Cost: 6 credits
+
+Lists a wallet's borrow-market positions with supplied/borrowed balances per asset (base units + USD), `healthFactor` and `ltv`. In `assets[]`, `balanceNative` is the wallet's balance; the position is `suppliedNative` and `borrowedNative`. Not paginated. Use the per-market endpoints for supply-only positions in a known market.
+
+- Required: `userAddress` (path).
+- Defaults: `minUsdAssetValueThreshold`=1, `sortOrder`="asc".
+- Other optional: `allowedNetworks`, `disallowedNetworks`, `allowedAssets`, `disallowedAssets`, `sortBy`.
+- Array parameters (`allowedNetworks`, `disallowedNetworks`, `allowedAssets`, `disallowedAssets`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
+- Parameter traps: `userAddress`: ENS names such as vitalik.eth are not resolved (400). `disallowedAssets`: Ignored when `allowedAssets` is set. `sortBy`: Case-sensitive. `sortOrder`: Sort direction, `asc` or `desc` (lowercase; `DESC` returns 400).
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedNetworks`, `disallowedNetworks`.
+- Response (200) top-level fields: `data`, `errors`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-positions.md (OpenAPI `operationId` `listBorrowPositions`).
+
+
+# Get a wallet's position in one borrow market
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-position
+
+`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}` · Cost: 6 credits
+
+Returns a wallet's position across all assets of one borrow market, including supply-only positions: per-asset supplied/borrowed balances (base units + USD), `healthFactor` and `ltv`. In `assets[]`, `balanceNative` is the wallet's balance; the position is `suppliedNative` and `borrowedNative`.
+
+- Required: `userAddress` (path), `network` (path), `marketId` (path).
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Response (200) top-level fields: `marketId`, `name`, `network`, `protocol`, `userAddress`, `ltv`, `healthFactor`, `assets`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-position.md (OpenAPI `operationId` `getBorrowMarketPosition`).
+
+
+# Get a wallet's position in one market asset
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-asset-position
+
+`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}` · Cost: 1 credit
+
+Returns a wallet's position in one asset of one borrow market: wallet balance, supplied and borrowed amounts (base units + USD), `healthFactor` and `ltv` when applicable.
+
+- Required: `userAddress` (path), `network` (path), `marketId` (path), `marketAssetId` (path).
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Response (200) top-level fields: `marketId`, `name`, `userAddress`, `ltv`, `healthFactor`, `network`, `protocol`, `asset`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-asset-position.md (OpenAPI `operationId` `getBorrowMarketAssetPosition`).
+
+
+# List a wallet's events in one market asset
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-market-events
+
+`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}` · Cost: 3 credits
+
+Lists a wallet's supply/withdraw/borrow/repay events for one asset of one borrow market: `eventType`, amounts in base units, `timestamp` (Unix seconds), `transactionHash`. Paginated: `perPage` 1-1000.
+
+- Required: `userAddress` (path), `network` (path), `marketId` (path), `marketAssetId` (path).
+- Paginated: `page` from 0, `perPage` 1–1000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/list-borrow-market-events.md (OpenAPI `operationId` `listBorrowMarketEvents`).
+
+
+# Get steps and balances before a borrow-market action
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-transaction-context
+
+`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}` · Cost: 3 credits
+
+Returns the steps and balances for supply, withdraw, borrow and repay on one asset of one borrow market: `supplySteps`/`withdrawSteps`/`borrowSteps`/`repaySteps` (each with action names and `actionsUrl`), the `current*Step` values, and the wallet's `asset.balanceNative`, `suppliedNative`, `borrowedNative` (base units). Call it before /v2/borrow/markets/transactions/{action}/...; follow the returned steps instead of hard-coding a sequence.
+
+- Required: `userAddress` (path), `network` (path), `marketId` (path), `marketAssetId` (path).
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Response (200) top-level fields: `marketId`, `name`, `currentSupplyStep`, `supplySteps`, `currentWithdrawStep`, `withdrawSteps`, `currentBorrowStep`, `borrowSteps`, `currentRepayStep`, `repaySteps`, `asset`, `network`, `protocol`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/get-borrow-market-transaction-context.md (OpenAPI `operationId` `getBorrowMarketTransactionContext`).
+
+
+# Build unsigned supply/withdraw/borrow/repay txs
+Source: https://docs.vaults.fyi/api-reference/borrow-markets/create-borrow-market-transaction
+
+`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` · Cost: 5 credits
+
+Builds UNSIGNED transactions for `supply`, `withdraw`, `borrow` or `repay` on one asset of one borrow market (vault actions such as `deposit` return 400). `amount` is an integer string in the asset's base units (1 USDC = "1000000"); `all=true` withdraws or repays the full amount. Returns ordered `actions[]` (e.g. approve then supply) to sign and send in order. Nothing is submitted or balance-checked.
+
+- Required: `action` (path), `userAddress` (path), `network` (path), `marketId` (path), `marketAssetId` (path).
+- Other optional: `amount`, `all`.
+- Parameter traps: `action`: Borrow-market action: `supply`, `withdraw`, `borrow` or `repay` (vault actions such as `deposit` return 400).
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Response (200) top-level fields: `currentActionIndex`, `actions`.
+- Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/borrow-markets/create-borrow-market-transaction.md (OpenAPI `operationId` `createBorrowMarketTransaction`).
 
 
 # General: vaults, assets, networks, protocols, curators and tags
@@ -3759,6 +3876,20 @@ Other rules:
 - Each window is `{base, reward, total}`, with `total = base + reward`, as a decimal fraction **net of fees**. The `fees` object is for display; don't subtract it again. See [How vaults.fyi calculates APY](/methodology/calculating-apy).
 - Values are not clamped. Rows with 7-day APY above 1,500 (150,000%) exist. Treat APY above 1 (100%) as suspect.
 
+## Related borrow, beta and alpha endpoints
+
+| Endpoint | Use it when | Status | Credits |
+| - | - | - | - |
+| [`GET /beta/svm/detailed-vaults`](/api-reference/svm/list-svm-detailed-vaults) | Rank and filter Solana vaults with APY and TVL. Default `minTvl=100000`, `sortOrder=asc`. | Beta | 1 + 3 per vault returned |
+| [`GET /beta/svm/detailed-vaults/{vaultAddress}`](/api-reference/svm/get-svm-detailed-vault) | Full detail for one Solana vault. | Beta | 3 |
+| [`GET /beta/fixed-term/detailed/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-market) | One fixed-term market (`fixedApy` decimal fraction, `expiry` Unix seconds). Not found returns 404. | Beta | 3 |
+| [`GET /beta/amm/deep/detailed-vaults`](/api-reference/the-deep/list-deep-detailed-vaults) | List Deep AMM vaults. `apy` is flat `{7day, 30day}`; `tvlInUsd` is a number. Latency around 10 s. | Beta | 1 + 3 per vault returned |
+| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | List borrow markets on all networks (no default network scope; `perPage` ≤ 1000). | v2 | 1 + 5 per market, priced for the full `perPage` (default 50: 251) |
+| [`POST /beta/advanced-analytics/{network}/{vaultId}`](/api-reference/advanced-analytics/get-advanced-vault-analytics) | The same analytics for one vault. | Beta | 1 + sum of selected fields |
+| [`GET /alpha/{network}/{vaultId}/holders`](/api-reference/holders/list-vault-holders) | Holders of one vault and their LP-token balances (`perPage` ≤ 1000, default 100). | Alpha | 0 (free during early access) |
+
+Related: [Conventions](/api-reference/conventions), [Errors](/api-reference/errors), [Reputation Score](/methodology/reputation-score).
+
 The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/api-reference/detailed-vaults.md.
 
 
@@ -3773,7 +3904,9 @@ Lists vaults with full analytics: `apy` windows 1hour/1day/7day/30day/90day, eac
 - Other optional: `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `disallowedNetworks`, `maxTvl`, `maxApy`, `minApy`, `tags`, `curators`, `sortBy`.
 - Array parameters (`allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
 - Paginated: `page` from 0, `perPage` 1–5000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
-- Parameter traps: `allowedAssets`: Underlying assets to include, by ticker symbol (case-insensitive, e.g. `USDC`); token addresses are NOT accepted and are echoed in `errors.unsupportedAssets`. `disallowedAssets`: Ignored when `allowedAssets` is set. `allowedProtocols`: Guessed IDs such as `aave-v3` return 200 with empty `data` and the value in `errors.unsupportedProtocols`. `disallowedProtocols`: Ignored when `allowedProtocols` is set (the allow-list wins). `minTvl`: Minimum vault TVL in whole USD (integer; 1000.5 returns 400). `allowedNetworks`: Default when omitted: base, mainnet, arbitrum, optimism ONLY; data on every other network is silently excluded, so list each network you need. `allowedNetworks`: Some names returned by GET /v2/networks currently have no indexed vaults (observed 2026-10-24: `swellchain`); list endpoints echo them in `errors.unsupportedNetworks` while still returning rows for the other networks, so treat that echo as a warning, not a failure. `disallowedNetworks`: Ignored when `allowedNetworks` is set. `disallowedNetworks`: When `allowedNetworks` is omitted, passing `disallowedNetworks` REPLACES the default network scope: every network except the listed ones is searched (verified 2026-10-24: `disallowedNetworks=mainnet` alone returned vaults on 20 networks). `tags`: Use exact tag names: matching is case-insensitive, but abbreviations such as `lst` return 200 with empty data. `curators`: Unknown names return empty results with no `errors` echo, so resolve the name from /v2/curators first. `sortOrder`: Sort direction, `asc` or `desc` (lowercase; `DESC` returns 400). `sortBy`: Case-sensitive. `sortBy`: Without sortBy the order is unspecified (not ranked): always pass sortBy and sortOrder.
+- Parameter traps: `allowedAssets`: Underlying assets to include, by ticker symbol (case-insensitive, e.g. `USDC`); token addresses are NOT accepted and are echoed in `errors.unsupportedAssets`. `minTvl`: Minimum vault TVL in whole USD (integer; 1000.5 returns 400). `allowedNetworks`: Default when omitted: base, mainnet, arbitrum, optimism ONLY; data on every other network is silently excluded, so list each network you need. `allowedNetworks`: Some names returned by GET /v2/networks currently have no indexed vaults (observed 2026-10-24: `swellchain`); list endpoints echo them in `errors.unsupportedNetworks` while still returning rows for the other networks, so treat that echo as a warning, not a failure. `disallowedNetworks`: When `allowedNetworks` is omitted, passing `disallowedNetworks` REPLACES the default network scope: every network except the listed ones is searched (verified 2026-10-24: `disallowedNetworks=mainnet` alone returned vaults on 20 networks). `tags`: Use exact tag names: matching is case-insensitive, but abbreviations such as `lst` return 200 with empty data. `curators`: Unknown names return empty results with no `errors` echo, so resolve the name from /v2/curators first. `sortBy`: Without sortBy the order is unspecified (not ranked): always pass sortBy and sortOrder.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `disallowedAssets`, `sortOrder`, `sortBy`.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedProtocols`, `disallowedProtocols`, `disallowedNetworks`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`, `errors`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/detailed-vaults/list-detailed-vaults.md (OpenAPI `operationId` `listDetailedVaults`).
 
@@ -3840,6 +3973,17 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 - `nextPage` is omitted on the last page. There is no total count.
 - APY points are `{base, reward, total}` decimal fractions, net of fees. `tvl.usd` is a USD string, `tvl.native` is base units, and `sharePrice` is a number (underlying assets per one whole share).
 
+## Related borrow, beta and alpha endpoints
+
+| Endpoint | Use it when | Status | Credits |
+| - | - | - | - |
+| [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | Historical rates and liquidity for one asset in a market. | v2 | 3 + 3 per data point |
+| [`GET /alpha/historical/{network}/{vaultId}/daily-flows`](/api-reference/historical/get-historical-daily-vault-flows) | Daily inflows and outflows for one vault. `fromDate` / `toDate` are `YYYY-MM-DD` strings; flows are base-unit strings. | Alpha | 0 (free during early access) |
+| [`GET /alpha/historical-positions/{userAddress}`](/api-reference/historical-positions/list-user-historical-positions) | A wallet's past vault positions (latency around 40 s). | Alpha | 0 (free during early access) |
+| [`GET /alpha/historical-balances/{userAddress}/{timestamp}`](/api-reference/historical-positions/list-user-historical-balances) | A wallet's vault balances at one Unix-seconds `timestamp`. Default 4-network scope. | Alpha | 0 (free during early access) |
+
+Related: [Benchmarks](/api-reference/benchmarks), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors).
+
 The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/api-reference/historical.md.
 
 
@@ -3854,8 +3998,8 @@ Returns a combined time series for one vault: per point `timestamp` (Unix second
 - Defaults: `apyInterval`="7day", `granularity`="1hour", `fromTimestamp`=0.
 - Other optional: `toTimestamp`.
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
-- Parameter traps: `fromTimestamp`: Start of the window, Unix seconds (not milliseconds; values >= 1e11 return 400). `toTimestamp`: A value before fromTimestamp returns 200 with empty data.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/historical/get-vault-historical-data.md (OpenAPI `operationId` `getHistoricalData`).
 
@@ -3872,7 +4016,7 @@ Returns APY history for one vault: each point has `timestamp` (Unix seconds), `b
 - Other optional: `toTimestamp`.
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
-- Same parameter traps as `GET /v2/historical/{network}/{vaultId}` (above) for `fromTimestamp`, `toTimestamp`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/historical/get-historical-apy.md (OpenAPI `operationId` `getHistoricalApy`).
 
@@ -3889,7 +4033,7 @@ Returns TVL history for one vault: per point `tvl.usd` (USD, decimal string) and
 - Other optional: `toTimestamp`.
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
-- Same parameter traps as `GET /v2/historical/{network}/{vaultId}` (above) for `fromTimestamp`, `toTimestamp`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/historical/get-historical-tvl.md (OpenAPI `operationId` `getHistoricalTvl`).
 
@@ -3906,7 +4050,7 @@ Returns share-price history for one vault: `sharePrice` = underlying assets per 
 - Other optional: `toTimestamp`.
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
-- Same parameter traps as `GET /v2/historical/{network}/{vaultId}` (above) for `fromTimestamp`, `toTimestamp`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/historical/get-historical-share-price.md (OpenAPI `operationId` `getHistoricalSharePrice`).
 
@@ -3923,7 +4067,7 @@ Returns USD price history for one token address on one network: per point `price
 - Other optional: `toTimestamp`.
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`.
-- Same parameter traps as `GET /v2/historical/{network}/{vaultId}` (above) for `fromTimestamp`, `toTimestamp`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/historical/get-historical-asset-prices.md (OpenAPI `operationId` `getHistoricalAssetPrices`).
 
@@ -3974,7 +4118,7 @@ Returns benchmark APY history for code=usd|eth on a network, oldest first from `
 - Paginated: `page` from 0, `perPage` 1–20000 (default 50); `nextPage` is omitted (not null) on the last page; no total count.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`.
 - Same parameter traps as `GET /v2/benchmarks/{network}` (above) for `code`.
-- Same parameter traps as `GET /v2/historical/{network}/{vaultId}` (above) for `fromTimestamp`, `toTimestamp`.
+- Same parameter traps as `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` (above) for `fromTimestamp`, `toTimestamp`.
 - Response (200) top-level fields: `itemsOnPage`, `nextPage`, `data`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/benchmarks/get-historical-benchmarks.md (OpenAPI `operationId` `getHistoricalBenchmarks`).
 
@@ -3999,6 +4143,21 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 - `userAddress` must be `0x` + 40 hex characters. ENS names return 400. Addresses are case-insensitive.
 - Path order is user, then network, then vault: `/v2/portfolio/positions/{userAddress}/{network}/{vaultId}`.
 
+## Related borrow, beta and alpha endpoints
+
+| Endpoint | Use it when | Status | Credits |
+| - | - | - | - |
+| [`GET /beta/portfolio/partial-returns/{userAddress}/{network}/{vaultId}`](/api-reference/portfolio/get-partial-returns) | A wallet's returns in one vault over a time window. `fromTimestamp` (Unix seconds) is required. | Beta | 2 |
+| [`GET /beta/svm/portfolio/positions/{userAddress}`](/api-reference/svm/list-svm-positions) | A Solana wallet's vault positions. Here `asset.balanceNative` **is** the position value. | Beta | 5 |
+| [`GET /beta/svm/portfolio/events/{userAddress}`](/api-reference/svm/list-svm-portfolio-events-across-supported-vaults) | Events across all Solana vaults for a wallet. | Beta | 3 |
+| [`GET /beta/svm/portfolio/idle-assets/{userAddress}`](/api-reference/svm/list-svm-idle-assets) | A Solana wallet's tokens not deposited in a vault. | Beta | 5 |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | A wallet's borrow positions; lists only markets with outstanding debt. | v2 | 6 |
+| [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | A wallet's events in one market asset. | v2 | 3 |
+| [`GET /alpha/historical-positions/{userAddress}`](/api-reference/historical-positions/list-user-historical-positions) | A wallet's past vault positions (latency around 40 s). | Alpha | 0 (free during early access) |
+| [`GET /alpha/historical-balances/{userAddress}/{timestamp}`](/api-reference/historical-positions/list-user-historical-balances) | A wallet's vault balances at one Unix-seconds `timestamp`. Default 4-network scope. | Alpha | 0 (free during early access) |
+
+Related: [Portfolio tracking](/concepts/portfolio-tracking), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors).
+
 The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/api-reference/portfolio.md.
 
 
@@ -4013,8 +4172,9 @@ Lists a wallet's vault positions with APY and TVL context. Position size is `ass
 - Defaults: `minTvl`=100000, `allowCorrupted`=false, `allowVaultsWithWarnings`=true, `allowedNetworks`=["base", "mainnet", "arbitrum", "optimism"], `sortOrder`="asc", `apyInterval`="7day", `minUsdAssetValueThreshold`=1.
 - Other optional: `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `disallowedNetworks`, `maxTvl`, `maxApy`, `minApy`, `tags`, `curators`, `sortBy`.
 - Array parameters (`allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
-- Parameter traps: `userAddress`: ENS names such as vitalik.eth are not resolved (400).
-- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`, `sortOrder`, `sortBy`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`, `disallowedAssets`, `sortOrder`, `sortBy`.
+- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`, `sortBy`.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedProtocols`, `disallowedProtocols`, `disallowedNetworks`.
 - Response (200) top-level fields: `data`, `errors`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/list-portfolio-positions.md (OpenAPI `operationId` `listPortfolioPositions`).
 
@@ -4028,7 +4188,7 @@ Returns one wallet's position in one vault (same object as an item of the positi
 
 - Required: `userAddress` (path), `network` (path), `vaultId` (path).
 - Defaults: `apyInterval`="7day".
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
 - Response (200) top-level fields: `vaultId`, `address`, `network`, `asset`, `name`, `protocol`, `additionalAssets`, `lpToken`, `childrenVaults`, `isTransactional`, `isAppFeatured`, `userEventsIndexed`, `apy`, `apyComposite`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/get-portfolio-position.md (OpenAPI `operationId` `getPortfolioPosition`).
@@ -4045,8 +4205,9 @@ Lists the wallet's token balances that are not deposited in vaults: `balanceNati
 - Defaults: `minUsdAssetValueThreshold`=0.5, `sortDirection`="asc", `allowedNetworks`=["base", "mainnet", "arbitrum", "optimism"].
 - Other optional: `allowedAssets`, `disallowedAssets`, `sortBy`, `disallowedNetworks`.
 - Array parameters (`allowedAssets`, `disallowedAssets`, `allowedNetworks`, `disallowedNetworks`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
-- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `disallowedAssets`, `sortBy`, `allowedNetworks`, `disallowedNetworks`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`, `disallowedAssets`, `sortBy`.
+- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `allowedNetworks`, `disallowedNetworks`.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `disallowedNetworks`.
 - Response (200) top-level fields: `data`, `errors`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/list-idle-assets.md (OpenAPI `operationId` `listIdleAssets`).
 
@@ -4062,8 +4223,9 @@ For each asset the wallet holds (worth at least minUsdAssetValueThreshold, defau
 - Defaults: `minTvl`=100000, `onlyAppFeatured`=true, `allowCorrupted`=false, `allowVaultsWithWarnings`=false, `allowedNetworks`=["base", "mainnet", "arbitrum", "optimism"], `apyInterval`="7day", `minUsdAssetValueThreshold`=1, `maxVaultsPerAsset`=3.
 - Other optional: `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minVaultScore`, `onlyTransactional`, `disallowedNetworks`, `minApy`, `maxApy`, `maxTvl`, `tags`, `curators`, `alwaysReturnAssets`.
 - Array parameters (`allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`, `alwaysReturnAssets`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
-- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`, `disallowedAssets`.
+- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedProtocols`, `disallowedProtocols`, `disallowedNetworks`.
 - Response (200) top-level fields: `requestedAddress`, `userBalances`, `errors`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/get-best-deposit-options.md (OpenAPI `operationId` `getBestDepositOptions`).
 
@@ -4079,8 +4241,9 @@ Returns one vault recommendation for the wallet: for each asset held it picks th
 - Defaults: `minTvl`=100000, `onlyAppFeatured`=true, `allowCorrupted`=false, `allowVaultsWithWarnings`=false, `allowedNetworks`=["base", "mainnet", "arbitrum", "optimism"], `apyInterval`="7day", `minUsdAssetValueThreshold`=1.
 - Other optional: `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minVaultScore`, `onlyTransactional`, `disallowedNetworks`, `minApy`, `maxApy`, `maxTvl`, `tags`, `curators`.
 - Array parameters (`allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
-- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`, `disallowedAssets`.
+- Same parameter traps as `GET /v2/detailed-vaults` (above) for `allowedAssets`, `minTvl`, `allowedNetworks`, `disallowedNetworks`, `tags`, `curators`.
+- Same parameter traps as `GET /v2/borrow/markets/` (above) for `allowedProtocols`, `disallowedProtocols`, `disallowedNetworks`.
 - Response (200) top-level fields: `requestedAddress`, `errors`, `asset`, `vault`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/get-best-vault.md (OpenAPI `operationId` `getBestVault`).
 
@@ -4093,7 +4256,7 @@ Source: https://docs.vaults.fyi/api-reference/portfolio/get-total-returns
 Returns the lifetime returns of a wallet in one vault as `returnsNative` (underlying-asset base units, integer string; can be 0 or negative) plus asset metadata. For a time window use /beta/portfolio/partial-returns.
 
 - Required: `userAddress` (path), `network` (path), `vaultId` (path).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
 - Response (200) top-level fields: `address`, `assetCaip`, `name`, `symbol`, `decimals`, `assetLogo`, `assetPriceInUsd`, `assetGroup`, `returnsNative`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/get-total-returns.md (OpenAPI `operationId` `getTotalReturns`).
@@ -4107,7 +4270,7 @@ Source: https://docs.vaults.fyi/api-reference/portfolio/list-position-events
 Lists all deposit and withdrawal events of a wallet in one vault: `timestamp` (Unix seconds), `eventType`, `assetAmountNative` and `lpTokenAmount` (base units), `sharePrice`, `transactionHash`, `blockNumber`, `logIndex`; `items` is the total count. Not paginated.
 
 - Required: `userAddress` (path), `network` (path), `vaultId` (path).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
 - Response (200) top-level fields: `data`, `items`, `asset`, `lpToken`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/portfolio/list-position-events.md (OpenAPI `operationId` `listPortfolioEvents`).
@@ -4137,6 +4300,23 @@ Things to know:
 - Every payload's `data` already ends with your attribution suffix. Call the suffix endpoint only if you build calldata yourself. See [TVL attribution](/concepts/tvl-attribution).
 - Rewards are two calls: get `claimId`s from the rewards context, then pass them as repeated `claimIds` keys to the claim endpoint.
 
+## Related borrow, beta and alpha endpoints
+
+| Endpoint | Use it when | Status | Credits |
+| - | - | - | - |
+| [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | Balances and limits before building a Solana vault transaction. | Beta | 3 |
+| [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | Build an unsigned Solana transaction (base64 in `actions[].tx.transaction`). `simulate=true` adds `actions[].simulation`. | Beta | 5 |
+| [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | Steps, balances and limits before a supply, withdraw, borrow or repay. Use the returned `*Steps`; don't hard-code a sequence. | v2 | 3 |
+| [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | Build unsigned `supply`, `withdraw`, `borrow` or `repay` transactions (vault actions such as `deposit` return 400). | v2 | 5 |
+| [`GET /beta/amm/deep/deposit/{userAddress}/{network}/{vaultId}`](/api-reference/the-deep/create-deep-deposit-transaction) | Build a Deep deposit (`assetAddress0`, `amount0` required). | Beta | 5 |
+| [`GET /beta/amm/deep/withdraw/{userAddress}/{network}/{vaultId}`](/api-reference/the-deep/create-deep-withdrawal-transaction) | Build a Deep withdrawal (`amount` in shares, or `all=true`). | Beta | 5 |
+| [`GET /beta/fixed-term/context/{userAddress}/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-transaction-context) | Balances and limits before a fixed-term swap. | Beta | 3 |
+| [`GET /beta/fixed-term/transactions/{action}/{userAddress}/{network}/{vaultId}`](/api-reference/fixed-term-pendle/create-fixed-term-transaction) | Build unsigned swap-in / swap-out transactions (`assetAddress`, `amount` in base units required). | Beta | 5 |
+| [`POST /alpha/transactions/intent/getQuote`](/api-reference/cross-chain/create-transaction-intent-quote) | Quote a cross-chain move into a vault (only deposits into vaults are supported). Returns a Permit2 payload to sign. | Alpha | 0 (free during early access) |
+| [`GET /alpha/transactions/cctp/transactions/{action}/{userAddress}/{srcNetwork}/{dstNetwork}`](/api-reference/cctp-bridge/create-cctp-transaction) | Build unsigned CCTP bridge or claim transactions. | Alpha | 0 (free during early access) |
+
+Related: [Transaction flows](/concepts/transaction-flows), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors).
+
 The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/api-reference/transactions.md.
 
 
@@ -4148,7 +4328,7 @@ Source: https://docs.vaults.fyi/api-reference/transactions/get-transaction-conte
 Call before building any vault transaction. Returns which deposit/redeem steps apply (`depositSteps`/`redeemSteps` with action names and `actionsUrl`), the step to run next (`currentDepositStep`/`currentRedeemStep`), the wallet's asset and LP-token balances (base units), pending deposit/redeem requests, claimable rewards and protocol-specific state (`vaultSpecificData`). Use it to choose `action`, check balance and `decimals`, and detect queued redemptions: a queued withdrawal is claimable when `currentRedeemStep` becomes `claim-redeem` (call its `actionsUrl`); `pendingRequests` is filled only for some protocols, and you never pass claim IDs. `depositStepsType`/`redeemStepsType` `instant` = finishes without waiting (may still be approve + deposit); `complex` = a waiting period between steps (e.g. request-redeem -> wait -> claim-redeem). Read-only.
 
 - Required: `userAddress` (path), `network` (path), `vaultId` (path).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
 - Response (200) top-level fields: `currentDepositStep`, `currentRedeemStep`, `childrenPositions`, `vaultSpecificData`, `pendingRequests`, `rewards`, `depositSteps`, `redeemSteps`, `lpToken`, `asset`, `additionalAssets`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/transactions/get-transaction-context.md (OpenAPI `operationId` `getTransactionContext`).
@@ -4165,7 +4345,7 @@ Builds UNSIGNED transactions; `tx.data` can be absent for native-token deposits 
 - Defaults: `simulate`=false.
 - Other optional: `amount`, `all`.
 - Parameter traps: `assetAddress`: Required for every action. `assetAddress`: For a native-ETH vault (e.g. Lido stETH) this is the zero address 0x0000000000000000000000000000000000000000 (the amount is then sent as `tx.value`, with no approve step); use the WETH address for WETH vaults, and don't use 0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE. `assetAddress`: A token the vault does not accept returns 400 'Asset ... is not investable'. `simulate`: Deprecated and ignored: the server never simulates and never returns `actions[].simulation`. `amount`: Amount as an integer string in base units, no decimal point (`1.5` returns 400 'Expected bigint'). deposit / request-deposit: underlying-asset base units (human amount x 10^asset.decimals; 1 USDC = "1000000"). `amount`: Compute it with integer/decimal math (viem parseUnits, Python Decimal); float math such as (1500.25*1e18).toString() yields "1.50025e+21", which returns 400. redeem / request-redeem: passed unchanged to the vault contract, so the unit depends on the protocol: vault SHARES in LP-token base units (10^lpToken.decimals) on most vaults (ERC-4626, ERC-7540, Ethena, Veda, Compound v2), underlying-asset base units on asset-based lending markets such as Aave v3/v4, Compound v3 and borrow-market aliases. `amount`: Lido uses stETH vault-token base units. `amount`: Required for deposit, request-deposit, redeem and request-redeem (all=true can replace it for redeem / request-redeem); claim-redeem, claim-deposit, claim-rewards and start-redeem-cooldown take no amount. `all`: Only meaningful for redeem and request-redeem (other actions ignore it).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `network`, `vaultId`.
 - Response (200) top-level fields: `currentActionIndex`, `actions`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/transactions/get-transaction-payload.md (OpenAPI `operationId` `getTransaction`).
@@ -4179,7 +4359,7 @@ Source: https://docs.vaults.fyi/api-reference/transactions/get-rewards-context
 Lists claimable rewards for a wallet, keyed by network name: only networks that have claims are present (often just one). Each entry has a `claimId` to pass to /v2/transactions/rewards/claim/{userAddress}, `asset.claimableAmount` (base units) and `asset.claimableAmountInUsd`, and a per-reward `actionUrl`.
 
 - Required: `userAddress` (path).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Response (200) top-level fields: `claimable`, `actionUrl`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/transactions/get-rewards-context.md (OpenAPI `operationId` `getRewardsContext`).
 
@@ -4194,7 +4374,7 @@ Builds UNSIGNED reward-claim transactions for the given `claimIds` (repeat the k
 - Required: `userAddress` (path), `claimIds` (query).
 - Defaults: `simulate`=false.
 - Array parameters (`claimIds`): repeat the key once per value; a comma-joined value is not split and silently matches nothing.
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` (above) for `simulate`.
 - Response (200) top-level fields: `mainnet`, `optimism`, `arbitrum`, `polygon`, `gnosis`, `base`, `unichain`, `swellchain`, `celo`, `worldchain`, `berachain`, `ink`, `bsc`, `hyperliquid`, `plasma`, `avalanche`, `katana`, `linea`, `mega-eth`, `monad`, `etherlink`, `robinhood`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/transactions/claim-rewards.md (OpenAPI `operationId` `claimRewards`).
@@ -4208,7 +4388,7 @@ Source: https://docs.vaults.fyi/api-reference/transactions/get-transaction-suffi
 Returns the hex attribution suffix (no 0x prefix) for this API key, user and vault. It is deterministic for a given API key, user address and vault, so you can cache it. Vault-call calldata from /v2/transactions/{action}/... already ends with it (don't append it again); native value-only deposits have no calldata or suffix; call this only if you build calldata yourself and want deposits attributed to your key. Generate it for the address the vault sees as the depositor (for a smart wallet, the smart-account address). Needs an API key with attribution enabled: otherwise 400 (not charged); it can't be bought keyless over x402.
 
 - Required: `userAddress` (path), `vaultId` (path).
-- Same parameter traps as `GET /v2/portfolio/positions/{userAddress}` (above) for `userAddress`.
+- Same parameter traps as `GET /v2/borrow/portfolio/positions/{userAddress}` (above) for `userAddress`.
 - Same parameter traps as `GET /v2/detailed-vaults/{network}/{vaultId}` (above) for `vaultId`.
 - Response (200) top-level fields: `suffix`.
 - Full parameters, response fields and examples: https://docs.vaults.fyi/api-reference/transactions/get-transaction-suffix.md (OpenAPI `operationId` `getTransactionSuffix`).
@@ -4231,6 +4411,14 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 | `totalSupply` | integer string | Vault shares in **LP-token** base units (usually 18 decimals), not asset units |
 | `totalAssets` | integer string | Underlying asset in its base units (USDC: 6 decimals) |
 | `underlyingAssetPrice` | number | USD per one whole underlying token. Elsewhere, prices are strings (`assetPriceInUsd`). |
+
+## Related borrow-market endpoint
+
+| Endpoint | Use it when | Status | Credits |
+| - | - | - | - |
+| [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | Live rates and liquidity for one asset in a market. `marketAssetId` = `assetsData[].marketAssetId`. Unlike `/v2/nrt/*`, this endpoint is payable over x402. | v2 | 1 |
+
+Related: [Historical](/api-reference/historical) (indexed time series), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors).
 
 The endpoint summaries follow. Endpoint table, example and related beta/alpha endpoints: https://docs.vaults.fyi/api-reference/nrt.md.
 
@@ -4754,7 +4942,7 @@ The x402 price is the endpoint's credit cost on [Credits](/plans/credits) × $0.
 
 ### Which endpoints are payable
 
-- **Payable (observed 402 with an offer):** `/v2/networks`, `/v2/vaults`, `/v2/detailed-vaults`, `/v2/detailed-vaults/{network}/{vaultId}` and its `/apy`, `/v2/benchmarks/{network}`, `/v2/historical/*` (yes, historical data is payable, via `upto`), `/v2/portfolio/positions/{userAddress}`, `/v2/portfolio/idle-assets/{userAddress}`, `/v2/portfolio/best-vault/{userAddress}`, `/v2/transactions/context/{userAddress}/{network}/{vaultId}`, `/v2/transactions/{action}/{userAddress}/{network}/{vaultId}`, `/v2/transactions/rewards/context/{userAddress}`. The v2 OpenAPI spec declares a 402 response on every v2 operation except `/v2/health`, including `/v2/nrt/*`, which is not payable (see below).
+- **Payable (observed 402 with an offer):** `/v2/networks`, `/v2/vaults`, `/v2/detailed-vaults`, `/v2/detailed-vaults/{network}/{vaultId}` and its `/apy`, `/v2/benchmarks/{network}`, `/v2/historical/*` (yes, historical data is payable, via `upto`), `/v2/portfolio/positions/{userAddress}`, `/v2/portfolio/idle-assets/{userAddress}`, `/v2/portfolio/best-vault/{userAddress}`, `/v2/transactions/context/{userAddress}/{network}/{vaultId}`, `/v2/transactions/{action}/{userAddress}/{network}/{vaultId}`, `/v2/transactions/rewards/context/{userAddress}`, `/v2/borrow/*` (and the old beta-prefixed borrow URLs; observed 2026-12-07). The v2 OpenAPI spec declares a 402 response on every v2 operation except `/v2/health`, including `/v2/nrt/*`, which is not payable (see below).
 - **API key only (no x402 offer):** `/v2/nrt/*`. Without a key it returns 401 and no payment offer (re-checked 2026-11-06), even though the OpenAPI spec declares a 402 response on it.
 - **Also payable:** the other `/v2/*` data endpoints (for example `/v2/tags`, `/v2/assets`, `/v2/portfolio/best-deposit-options/{userAddress}`, `/v2/transactions/rewards/claim/{userAddress}`) and `POST /beta/advanced-analytics` (and its single-vault variant, via `upto`).
 - **Don't buy:** `/v2/transactions/suffix/{userAddress}/{vaultId}` returns a 402 challenge, but it needs an API key with attribution enabled, so a keyless call always fails with 400 (and is not charged).
@@ -5024,7 +5212,7 @@ Pay-as-you-go keys have no spending cap: usage is billed per credit with no uppe
 
 ## Keyless access with x402
 
-AI agents and other autonomous clients can call v2 REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A v2 request sent without `x-api-key` returns HTTP 402 with the price. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on `/v2/*` data endpoints and `POST /beta/advanced-analytics`; NRT, other beta and alpha endpoints and the MCP server need a key.
+AI agents and other autonomous clients can call v2 REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A v2 request sent without `x-api-key` returns HTTP 402 with the price. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints and the MCP server need a key.
 
 x402 payments don't draw on account credits.
 
@@ -5153,13 +5341,31 @@ Every v2 operation, by exact spec path. Use `{vaultId}` exactly as returned by t
 | [`GET /v2/nrt/vault/{network}/{vaultId}/totalAssets`](/api-reference/nrt/get-vault-nrt-total-assets) | 1 | — |
 | [`GET /v2/nrt/vault/{network}/{vaultId}/underlyingAssetPrice`](/api-reference/nrt/get-vault-nrt-underlying-asset-price) | 1 | — |
 
+### Borrow markets
+
+| Endpoint | Base credits per call | Plus, per returned item |
+| - | -: | - |
+| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 | 5 per market, priced for the full `perPage` |
+| [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 | 5 per market, priced for the full `perPage` |
+| [`GET /v2/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 | — |
+| [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 | — |
+| [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 | 3 per data point |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 | — |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 | — |
+| [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 | — |
+| [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 | — |
+| [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 | — |
+| [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | 5 | — |
+
+The two market lists are priced for the full `perPage` you request, not for the markets actually returned: the default `perPage=50` costs 1 + 5 × 50 = 251 credits, `perPage=10` costs 51 and `perPage=1` costs 6 (x402 quotes observed 2026-12-07). The old beta-prefixed borrow URLs still work and cost the same.
+
 ### Health
 
 | Endpoint | Base credits per call | Plus, per returned item |
 | - | -: | - |
 | [`GET /v2/health`](/api-reference/health/health-check) | Free (no API key needed, not rate limited) | — |
 
-The NRT endpoints need an API key; they are not available over x402.
+The vault NRT endpoints (`/v2/nrt/*`) need an API key; they are not available over x402. The borrow endpoints, including borrow NRT, are payable over x402.
 
 The suffix endpoint costs 1 credit. It needs an API key with attribution enabled: without one it returns 400 and you are not charged. It returns an x402 challenge when called without a key, but a keyless call can't succeed, so don't buy it over x402. See [TVL attribution](/concepts/tvl-attribution).
 
@@ -5181,22 +5387,6 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 | [`GET /beta/svm/portfolio/idle-assets/{userAddress}/{assetAddress}`](/api-reference/svm/get-svm-idle-asset) | 1 | — |
 | [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | 3 | — |
 | [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | 5 | — |
-
-### Beta: Borrow markets
-
-| Endpoint | Base credits per call | Plus, per returned item |
-| - | -: | - |
-| [`GET /beta/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 6 | — (currently a flat 6 per call, however many markets are returned) |
-| [`GET /beta/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 6 | — |
-| [`GET /beta/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 | — |
-| [`GET /beta/borrow/markets/nrt/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 | — |
-| [`GET /beta/borrow/markets/historical/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 | 3 per data point |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 | — |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 | — |
-| [`GET /beta/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 | — |
-| [`GET /beta/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 | — |
-| [`GET /beta/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 | — |
-| [`GET /beta/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{assetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | 5 | — |
 
 ### Beta: The Deep
 
@@ -5231,9 +5421,7 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 
 Advanced analytics per-item costs depend on the `select` fields, and they add up. For each returned item, add: `maxDrawdown` 2, `detailedVault` 3, `withdrawalPauseRatio` 2, `composition` 3, `utilizationRate` 3. Total = `1 + items × (sum of selected field costs)`.
 
-The three borrow-market endpoints (`/beta/borrow/markets/`, `/{network}` and `/{network}/{marketId}`) are billed under one price of 1 + 5, applied once per call, so each call currently costs 6 credits whatever the number of markets returned. The fixed-term market list costs 1 + 3 per market returned.
-
-The beta borrow and Solana (SVM) endpoints are priced products and stay billed at the costs above.
+The fixed-term market list costs 1 + 3 per market returned.
 
 ## Alpha endpoint costs
 
@@ -5275,7 +5463,7 @@ Requests sent **without** an API key to a v2 endpoint get an HTTP 402 [x402](/ai
 | `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (scheme `upto`, a maximum) | $0.004 | 1 + 1 × 1 = 2 |
 | `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (scheme `upto`, a maximum) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Historical endpoints use the `upto` scheme and settle only for the data points actually returned; other endpoints, including `/v2/detailed-vaults`, charge the quoted amount even if fewer items come back. x402 is available on `/v2/*` data endpoints and `POST /beta/advanced-analytics`; NRT, other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, borrow market lists, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Historical endpoints use the `upto` scheme and settle only for the data points actually returned; other endpoints, including `/v2/detailed-vaults`, charge the quoted amount even if fewer items come back. x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 
