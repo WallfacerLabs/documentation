@@ -70,7 +70,7 @@ Real response to `GET /v2/networks` with no key (2026-10-23, trimmed: `extension
 | `x402Version` | `2`. Use an x402 **v2** client. v1 clients reject this body. |
 | `resource.url` | The resource being paid for, without the query string. |
 | `accepts[]` | Payment options. Pick one. |
-| `accepts[].scheme` | `exact`: pay exactly `amount`. `upto`: `amount` is a maximum; you are charged only for the data points actually returned (historical endpoints and `POST /beta/advanced-analytics`). `batch-settlement`: a deposit-based scheme (`extra.minDeposit`, `extra.withdrawDelay` in seconds). This page does not cover it. |
+| `accepts[].scheme` | `exact`: pay exactly `amount`. `upto`: `amount` is a maximum; you are charged only for what is actually returned (offered on per-item endpoints: lists, historical series, borrow market lists and `POST /beta/advanced-analytics`, observed 2026-12-07). `batch-settlement`: a deposit-based scheme (`extra.minDeposit`, `extra.withdrawDelay` in seconds). This page does not cover it. |
 | `accepts[].network` | CAIP-2 chain id. Always `eip155:8453` (Base) so far. |
 | `accepts[].amount` | Price in base units of `asset`. USDC has 6 decimals: `"6000"` = $0.006. |
 | `accepts[].asset` | Token contract. `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` = USDC on Base. |
@@ -82,20 +82,20 @@ A **401** (not 402) means you sent an `x-api-key` that is invalid. In that case 
 
 ## Prices observed on 2026-10-23
 
-Prices come from `accepts[].amount` in real 402 responses. **Always read the price from the 402 you receive**: these values can change.
+Amounts were captured on 2026-10-23 and re-checked on 2026-12-07 (unchanged); the scheme column is from 2026-12-07. Prices come from `accepts[].amount` in real 402 responses. **Always read the price from the 402 you receive**: these values can change.
 
 | Request (no key) | Scheme(s) offered | `amount` | USD |
 |---|---|---|---|
 | `GET /v2/networks` | exact, batch-settlement | 2000 | $0.002 |
-| `GET /v2/vaults?perPage=1` | exact, batch-settlement | 2000 | $0.002 |
-| `GET /v2/detailed-vaults?perPage=1` | exact, batch-settlement | 8000 | $0.008 |
-| `GET /v2/detailed-vaults?perPage=5` | exact, batch-settlement | 32000 | $0.032 |
-| `GET /v2/detailed-vaults` (default `perPage` 50) | exact, batch-settlement | 302000 | $0.302 |
+| `GET /v2/vaults?perPage=1` | upto, exact, batch-settlement | 2000 | $0.002 |
+| `GET /v2/detailed-vaults?perPage=1` | upto, exact, batch-settlement | 8000 | $0.008 |
+| `GET /v2/detailed-vaults?perPage=5` | upto, exact, batch-settlement | 32000 | $0.032 |
+| `GET /v2/detailed-vaults` (default `perPage` 50) | upto, exact, batch-settlement | 302000 | $0.302 |
 | `GET /v2/detailed-vaults/{network}/{vaultId}` | exact, batch-settlement | 6000 | $0.006 |
 | `GET /v2/detailed-vaults/{network}/{vaultId}/apy` | exact, batch-settlement | 2000 | $0.002 |
 | `GET /v2/benchmarks/{network}?code=usd` | exact, batch-settlement | 6000 | $0.006 |
-| `GET /v2/historical/{network}/{vaultId}/apy?perPage=1` | **upto**, batch-settlement | 4000 (maximum) | up to $0.004 |
-| `GET /v2/historical/{network}/{vaultId}/apy?perPage=5` | **upto**, batch-settlement | 12000 (maximum) | up to $0.012 |
+| `GET /v2/historical/{network}/{vaultId}/apy?perPage=1` | upto, exact, batch-settlement | 4000 (maximum) | up to $0.004 |
+| `GET /v2/historical/{network}/{vaultId}/apy?perPage=5` | upto, exact, batch-settlement | 12000 (maximum) | up to $0.012 |
 | `GET /v2/portfolio/positions/{userAddress}` | exact, batch-settlement | 10000 | $0.010 |
 | `GET /v2/portfolio/idle-assets/{userAddress}` | exact, batch-settlement | 10000 | $0.010 |
 | `GET /v2/portfolio/best-vault/{userAddress}` | exact, batch-settlement | 4000 | $0.004 |
@@ -103,11 +103,11 @@ Prices come from `accepts[].amount` in real 402 responses. **Always read the pri
 | `GET /v2/transactions/deposit/{userAddress}/{network}/{vaultId}?assetAddress=…&amount=…` | exact, batch-settlement | 10000 | $0.010 |
 | `GET /v2/transactions/rewards/context/{userAddress}` | exact, batch-settlement | 6000 | $0.006 |
 | `GET /v2/portfolio/best-deposit-options/{userAddress}` (default) | exact, batch-settlement | 202000 | $0.202 |
-| `POST /beta/advanced-analytics` (empty body, default `perPage`) | **upto**, batch-settlement | 1302000 (maximum) | up to $1.302 |
-| `POST /beta/advanced-analytics?perPage=5` | **upto**, batch-settlement | 132000 (maximum) | up to $0.132 |
+| `POST /beta/advanced-analytics` (empty body, default `perPage`) | upto, exact, batch-settlement | 1302000 (maximum) | up to $1.302 |
+| `POST /beta/advanced-analytics?perPage=5` | upto, exact, batch-settlement | 132000 (maximum) | up to $0.132 |
 | `GET /v2/health` | free (200 with no key) | — | $0 |
 
-The x402 price is the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). Endpoints that charge per returned item are priced for the full `perPage` you request: `/v2/detailed-vaults`, `/v2/portfolio/best-deposit-options/{userAddress}`, `/v2/historical/*` and the beta lists, including `POST /beta/advanced-analytics`. For example, `/v2/detailed-vaults` costs 1 + 3 per vault: (1 + 3 × 50) × 2000 = 302000, and 3002000 ($3.002) at `perPage=500`. Flat-priced endpoints don't change with `perPage`: `/v2/vaults` and `/v2/assets` cost 2000 whether `perPage` is 1 or 500. Historical endpoints use `upto` and settle only for the data points actually returned; other endpoints (including `/v2/detailed-vaults`) charge the quoted amount even if fewer items come back. Always pay the amount in `accepts[].amount`.
+The x402 price is the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). Endpoints that charge per returned item are priced for the full `perPage` you request: `/v2/detailed-vaults`, `/v2/portfolio/best-deposit-options/{userAddress}`, `/v2/historical/*` and the beta lists, including `POST /beta/advanced-analytics`. For example, `/v2/detailed-vaults` costs 1 + 3 per vault: (1 + 3 × 50) × 2000 = 302000, and 3002000 ($3.002) at `perPage=500`. Flat-priced endpoints don't change with `perPage`: `/v2/vaults` and `/v2/assets` cost 2000 whether `perPage` is 1 or 500. Per-item endpoints (lists, historical series, borrow market lists, `POST /beta/advanced-analytics`) offer `upto` alongside `exact` (observed 2026-12-07): pay with `exact` and you are charged the full quoted amount even if fewer items come back; pay with `upto` and you settle only for what is returned. Flat-priced endpoints offer `exact` only. Always pay the amount in `accepts[].amount`.
 
 ### Which endpoints are payable
 
@@ -187,7 +187,7 @@ If every offer is filtered out, the call raises `PaymentError: Failed to handle 
 
 ### Notes on the `upto` scheme
 
-Historical endpoints offer only `upto` and `batch-settlement`. In both libraries the `upto` client signs a Permit2 authorization, so before the first `upto` payment approve USDC to the Permit2 contract: a one-time on-chain approval, paid in Base ETH for gas. In TypeScript, `@x402/evm/upto/client` exports `getPermit2AllowanceReadParams` (check the current allowance) and `createPermit2ApprovalTx` (build the approval transaction); in Python, the `upto` client (`x402.mechanisms.evm.upto.client`) builds the Permit2 payload. The approval and a paid `upto` request were not executed for these docs. If you only register `exact`, historical requests fail with no matching scheme, and you pay nothing. The `upto` offer's `extra.facilitatorAddress` changes from one 402 response to the next, so read it from each challenge and don't pin it.
+Per-item endpoints (including historical) offer `upto`, `exact` and `batch-settlement` (observed 2026-12-07; on 2026-10-23 historical offered only `upto`). `upto` is cheaper when fewer items come back than `perPage`. In both libraries the `upto` client signs a Permit2 authorization, so before the first `upto` payment approve USDC to the Permit2 contract: a one-time on-chain approval, paid in Base ETH for gas. In TypeScript, `@x402/evm/upto/client` exports `getPermit2AllowanceReadParams` (check the current allowance) and `createPermit2ApprovalTx` (build the approval transaction); in Python, the `upto` client (`x402.mechanisms.evm.upto.client`) builds the Permit2 payload. The approval and a paid `upto` request were not executed for these docs. If you only register `exact`, these endpoints still work but you pay the full quoted maximum. The `upto` offer's `extra.facilitatorAddress` changes from one 402 response to the next, so read it from each challenge and don't pin it.
 
 ### The vaults.fyi SDK's keyless mode
 

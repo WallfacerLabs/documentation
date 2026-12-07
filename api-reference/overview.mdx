@@ -185,7 +185,7 @@ Solana is not a v2 network: Solana vaults are under `/beta/svm/*` (see [Beta →
 
 ## Pagination
 
-List endpoints take `page` (0-based, default 0) and `perPage` (default 50). The maximum `perPage` depends on the endpoint: 5000 for vault and asset lists, 20000 for historical series, 1000 for some beta lists. `perPage=0` returns 400.
+List endpoints take `page` (0-based, default 0) and `perPage` (default 50). The maximum `perPage` depends on the endpoint: 5000 for vault and asset lists, 20000 for historical series, 1000 for borrow market lists and some beta and alpha lists. `perPage=0` returns 400.
 
 Paginated responses look like `{ "itemsOnPage": n, "nextPage": n+1, "data": [...], "errors": {...} }`:
 

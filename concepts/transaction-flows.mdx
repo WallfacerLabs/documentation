@@ -167,8 +167,10 @@ r = requests.get(f"{API}/v2/transactions/{ctx['currentDepositStep']}/{user}/{net
                  headers=H, params={"assetAddress": ctx["asset"]["address"], "amount": str(amount)})
 r.raise_for_status()
 for a in r.json()["actions"]:                                   # sign + send in order, wait for each receipt
-    tx = {"to": a["tx"]["to"], "chainId": a["tx"]["chainId"], "data": a["tx"]["data"],
-          "value": int(a["tx"].get("value", "0"))}
+    tx = {"to": a["tx"]["to"], "chainId": a["tx"]["chainId"],
+          "value": int(a["tx"].get("value", "0"))}           # value is omitted for ERC-20 actions
+    if "data" in a["tx"]:                                         # data is omitted on value-only native-ETH deposits
+        tx["data"] = a["tx"]["data"]
     print(a["name"], tx)
 ```
 

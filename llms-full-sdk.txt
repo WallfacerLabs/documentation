@@ -263,7 +263,7 @@ week_ago = now - 7 * 86400
 | `GET /v2/nrt/vault/{network}/{vaultId}/totalAssets` | `getVaultNrtTotalAssets` | — | — | 1 | `{totalAssets}` |
 | `GET /v2/nrt/vault/{network}/{vaultId}/underlyingAssetPrice` | `getVaultNrtUnderlyingAssetPrice` | — | — | 1 | `{underlyingAssetPrice}` |
 
-Python deprecated aliases: `get_all_vaults` (calls `get_detailed_vaults`). TypeScript methods: 35; Python methods with a REST path: 28; v2 operations: 35.
+Python deprecated aliases: `get_all_vaults` (calls `get_detailed_vaults`). TypeScript methods: 35; Python methods with a REST path: 28; v2 operations covered: 35 (the live v2 spec has 46; the other 11 are borrow-market endpoints added in Week 47).
 
 Python has no method for `GET /v2/protocols`, the suffix endpoint or the five NRT endpoints; call them over REST (see [TVL attribution suffix](/recipes/tvl-attribution-suffix) and [near-real-time share price](/recipes/near-real-time-share-price)). Neither SDK covers the Beta or Alpha APIs. Credits are from [credits](/plans/credits); "not listed" means the credits table gives no cost.
 

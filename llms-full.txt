@@ -380,13 +380,13 @@ There is no `nextPage` key, so this is the last page.
 | Form | Example | Accepted |
 | - | - | - |
 | Network name (slug) | `base`, `mainnet`, `arbitrum`, `mega-eth` | Everywhere a network is accepted |
-| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
+| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*`, where both the path `{network}` and the network query filters take names only (`allowedNetworks=eip155:1` and `/v2/borrow/markets/eip155:8453` return **400** `invalid_enum_value`, observed 2026-10-23 and 2026-12-07) |
 | Bare chain ID | `8453` | **Never.** In a path it returns 400; in `allowedNetworks` it is echoed in `errors.unsupportedNetworks` |
 | `ethereum` | — | **Never.** Ethereum L1 is `mainnet` (or `eip155:1`) |
 
 Where networks appear:
 
-- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, borrow markets, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
+- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs). Borrow paths (`/v2/borrow/*`) accept the 22 names only.
 - **Query** `network` (single value) on `/v2/vaults` and `/v2/assets`.
 - **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, borrow markets, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/v2/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
 - **Path** `{srcNetwork}` / `{dstNetwork}` on alpha CCTP. Gnosis is in the enum but rejected ("Network gnosis is not supported for CCTP").
@@ -1034,8 +1034,8 @@ All three surfaces share one base URL, `https://api.vaults.fyi`, and one API key
 
 | Prefix | Status | Spec `info.version` | Operations | Intended use |
 | - | - | - | - | - |
-| `/v2` | Stable, generally available | `2.0.0` | 35 | Production integrations |
-| `/beta` | Stable in practice, collecting feedback | `0.1.0` | 32 | Production use with pinned fields and changelog monitoring; the shape may change without notice |
+| `/v2` | Stable, generally available | `2.0.0` | 46 | Production integrations |
+| `/beta` | Stable in practice, collecting feedback | `0.1.0` | 21 | Production use with pinned fields and changelog monitoring; the shape may change without notice |
 | `/alpha` | Early access | `0.1.0` | 11 | Prototypes and evaluation |
 | `/v1` | Legacy | — | — | Existing integrations only. New code should use `/v2`. |
 
@@ -3199,8 +3199,10 @@ r = requests.get(f"{API}/v2/transactions/{ctx['currentDepositStep']}/{user}/{net
                  headers=H, params={"assetAddress": ctx["asset"]["address"], "amount": str(amount)})
 r.raise_for_status()
 for a in r.json()["actions"]:                                   # sign + send in order, wait for each receipt
-    tx = {"to": a["tx"]["to"], "chainId": a["tx"]["chainId"], "data": a["tx"]["data"],
-          "value": int(a["tx"].get("value", "0"))}
+    tx = {"to": a["tx"]["to"], "chainId": a["tx"]["chainId"],
+          "value": int(a["tx"].get("value", "0"))}           # value is omitted for ERC-20 actions
+    if "data" in a["tx"]:                                         # data is omitted on value-only native-ETH deposits
+        tx["data"] = a["tx"]["data"]
     print(a["name"], tx)
 ```
 
@@ -3885,7 +3887,7 @@ Other rules:
 | [`GET /beta/fixed-term/detailed/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-market) | One fixed-term market (`fixedApy` decimal fraction, `expiry` Unix seconds). Not found returns 404. | Beta | 3 |
 | [`GET /beta/amm/deep/detailed-vaults`](/api-reference/the-deep/list-deep-detailed-vaults) | List Deep AMM vaults. `apy` is flat `{7day, 30day}`; `tvlInUsd` is a number. Latency around 10 s. | Beta | 1 + 3 per vault returned |
 | [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | List borrow markets on all networks (no default network scope; `perPage` ≤ 1000). | v2 | 1 + 5 per market, priced for the full `perPage` (default 50: 251) |
-| [`POST /beta/advanced-analytics/{network}/{vaultId}`](/api-reference/advanced-analytics/get-advanced-vault-analytics) | The same analytics for one vault. | Beta | 1 + sum of selected fields |
+| [`POST /beta/advanced-analytics/{network}/{vaultId}`](/api-reference/advanced-analytics/get-advanced-vault-analytics) | Opt-in advanced analytics (`maxDrawdown`, `composition`, `utilizationRate`, `withdrawalPauseRatio`) for one vault. | Beta | 1 + sum of selected fields |
 | [`GET /alpha/{network}/{vaultId}/holders`](/api-reference/holders/list-vault-holders) | Holders of one vault and their LP-token balances (`perPage` ≤ 1000, default 100). | Alpha | 0 (free during early access) |
 
 Related: [Conventions](/api-reference/conventions), [Errors](/api-reference/errors), [Reputation Score](/methodology/reputation-score).
@@ -4922,7 +4924,7 @@ Real response to `GET /v2/networks` with no key (2026-10-23, trimmed: `extension
 | `x402Version` | `2`. Use an x402 **v2** client. v1 clients reject this body. |
 | `resource.url` | The resource being paid for, without the query string. |
 | `accepts[]` | Payment options. Pick one. |
-| `accepts[].scheme` | `exact`: pay exactly `amount`. `upto`: `amount` is a maximum; you are charged only for the data points actually returned (historical endpoints and `POST /beta/advanced-analytics`). `batch-settlement`: a deposit-based scheme (`extra.minDeposit`, `extra.withdrawDelay` in seconds). This page does not cover it. |
+| `accepts[].scheme` | `exact`: pay exactly `amount`. `upto`: `amount` is a maximum; you are charged only for what is actually returned (offered on per-item endpoints: lists, historical series, borrow market lists and `POST /beta/advanced-analytics`, observed 2026-12-07). `batch-settlement`: a deposit-based scheme (`extra.minDeposit`, `extra.withdrawDelay` in seconds). This page does not cover it. |
 | `accepts[].network` | CAIP-2 chain id. Always `eip155:8453` (Base) so far. |
 | `accepts[].amount` | Price in base units of `asset`. USDC has 6 decimals: `"6000"` = $0.006. |
 | `accepts[].asset` | Token contract. `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` = USDC on Base. |
@@ -4934,11 +4936,11 @@ A **401** (not 402) means you sent an `x-api-key` that is invalid. In that case 
 
 ## Prices observed on 2026-10-23
 
-Prices come from `accepts[].amount` in real 402 responses. **Always read the price from the 402 you receive**: these values can change.
+Amounts were captured on 2026-10-23 and re-checked on 2026-12-07 (unchanged); the scheme column is from 2026-12-07. Prices come from `accepts[].amount` in real 402 responses. **Always read the price from the 402 you receive**: these values can change.
 
 Per-request x402 prices: see the "Credits and x402 prices" table on Credits (in this file) and https://docs.vaults.fyi/ai-agents/x402.md.
 
-The x402 price is the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). Endpoints that charge per returned item are priced for the full `perPage` you request: `/v2/detailed-vaults`, `/v2/portfolio/best-deposit-options/{userAddress}`, `/v2/historical/*` and the beta lists, including `POST /beta/advanced-analytics`. For example, `/v2/detailed-vaults` costs 1 + 3 per vault: (1 + 3 × 50) × 2000 = 302000, and 3002000 ($3.002) at `perPage=500`. Flat-priced endpoints don't change with `perPage`: `/v2/vaults` and `/v2/assets` cost 2000 whether `perPage` is 1 or 500. Historical endpoints use `upto` and settle only for the data points actually returned; other endpoints (including `/v2/detailed-vaults`) charge the quoted amount even if fewer items come back. Always pay the amount in `accepts[].amount`.
+The x402 price is the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). Endpoints that charge per returned item are priced for the full `perPage` you request: `/v2/detailed-vaults`, `/v2/portfolio/best-deposit-options/{userAddress}`, `/v2/historical/*` and the beta lists, including `POST /beta/advanced-analytics`. For example, `/v2/detailed-vaults` costs 1 + 3 per vault: (1 + 3 × 50) × 2000 = 302000, and 3002000 ($3.002) at `perPage=500`. Flat-priced endpoints don't change with `perPage`: `/v2/vaults` and `/v2/assets` cost 2000 whether `perPage` is 1 or 500. Per-item endpoints (lists, historical series, borrow market lists, `POST /beta/advanced-analytics`) offer `upto` alongside `exact` (observed 2026-12-07): pay with `exact` and you are charged the full quoted amount even if fewer items come back; pay with `upto` and you settle only for what is returned. Flat-priced endpoints offer `exact` only. Always pay the amount in `accepts[].amount`.
 
 ### Which endpoints are payable
 
@@ -4989,7 +4991,7 @@ If every offer is filtered out, the call raises `PaymentError: Failed to handle 
 
 ### Notes on the `upto` scheme
 
-Historical endpoints offer only `upto` and `batch-settlement`. In both libraries the `upto` client signs a Permit2 authorization, so before the first `upto` payment approve USDC to the Permit2 contract: a one-time on-chain approval, paid in Base ETH for gas. In TypeScript, `@x402/evm/upto/client` exports `getPermit2AllowanceReadParams` (check the current allowance) and `createPermit2ApprovalTx` (build the approval transaction); in Python, the `upto` client (`x402.mechanisms.evm.upto.client`) builds the Permit2 payload. The approval and a paid `upto` request were not executed for these docs. If you only register `exact`, historical requests fail with no matching scheme, and you pay nothing. The `upto` offer's `extra.facilitatorAddress` changes from one 402 response to the next, so read it from each challenge and don't pin it.
+Per-item endpoints (including historical) offer `upto`, `exact` and `batch-settlement` (observed 2026-12-07; on 2026-10-23 historical offered only `upto`). `upto` is cheaper when fewer items come back than `perPage`. In both libraries the `upto` client signs a Permit2 authorization, so before the first `upto` payment approve USDC to the Permit2 contract: a one-time on-chain approval, paid in Base ETH for gas. In TypeScript, `@x402/evm/upto/client` exports `getPermit2AllowanceReadParams` (check the current allowance) and `createPermit2ApprovalTx` (build the approval transaction); in Python, the `upto` client (`x402.mechanisms.evm.upto.client`) builds the Permit2 payload. The approval and a paid `upto` request were not executed for these docs. If you only register `exact`, these endpoints still work but you pay the full quoted maximum. The `upto` offer's `extra.facilitatorAddress` changes from one 402 response to the next, so read it from each challenge and don't pin it.
 
 ### The vaults.fyi SDK's keyless mode
 
@@ -5460,10 +5462,10 @@ Requests sent **without** an API key to a v2 endpoint get an HTTP 402 [x402](/ai
 | `GET /v2/detailed-vaults?perPage=5` | 32000 | $0.032 | 1 + 5 × 3 = 16 |
 | `GET /v2/portfolio/positions/{userAddress}` | 10000 | $0.010 | 5 |
 | `GET /v2/transactions/deposit/...` | 10000 | $0.010 | 5 |
-| `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (scheme `upto`, a maximum) | $0.004 | 1 + 1 × 1 = 2 |
-| `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (scheme `upto`, a maximum) | $0.022 | 1 + 10 × 1 = 11 |
+| `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (maximum with `upto`) | $0.004 | 1 + 1 × 1 = 2 |
+| `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (maximum with `upto`) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, borrow market lists, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Historical endpoints use the `upto` scheme and settle only for the data points actually returned; other endpoints, including `/v2/detailed-vaults`, charge the quoted amount even if fewer items come back. x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, borrow market lists, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Per-item endpoints (lists, historical, borrow market lists, advanced analytics) offer both `exact` (pay the full quote) and `upto` (settle only for what is returned) as of 2026-12-07; flat-priced endpoints offer `exact`. x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 

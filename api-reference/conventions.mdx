@@ -85,13 +85,13 @@ There is no `nextPage` key, so this is the last page.
 | Form | Example | Accepted |
 | - | - | - |
 | Network name (slug) | `base`, `mainnet`, `arbitrum`, `mega-eth` | Everywhere a network is accepted |
-| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*` query filters, which take names only (`allowedNetworks=eip155:1` there returns **400** `invalid_enum_value`, observed 2026-10-23) |
+| CAIP-2 | `eip155:8453` | Everywhere except `/v2/borrow/*`, where both the path `{network}` and the network query filters take names only (`allowedNetworks=eip155:1` and `/v2/borrow/markets/eip155:8453` return **400** `invalid_enum_value`, observed 2026-10-23 and 2026-12-07) |
 | Bare chain ID | `8453` | **Never.** In a path it returns 400; in `allowedNetworks` it is echoed in `errors.unsupportedNetworks` |
 | `ethereum` | — | **Never.** Ethereum L1 is `mainnet` (or `eip155:1`) |
 
 Where networks appear:
 
-- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, borrow markets, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs).
+- **Path** `{network}` (detailed vaults, historical, benchmarks, NRT, portfolio and transaction paths, beta fixed-term, alpha holders and flows). An invalid value returns 400 listing all 44 valid options (22 names and 22 CAIP-2 IDs). Borrow paths (`/v2/borrow/*`) accept the 22 names only.
 - **Query** `network` (single value) on `/v2/vaults` and `/v2/assets`.
 - **Query** `allowedNetworks` / `disallowedNetworks` (arrays) on detailed vaults, portfolio, borrow markets, beta and alpha lists. Unknown values return 200 with an empty result and `errors.unsupportedNetworks`. Exception: on `/v2/borrow/*` the network filters are a strict enum of names; an unknown value or a CAIP-2 ID returns 400.
 - **Path** `{srcNetwork}` / `{dstNetwork}` on alpha CCTP. Gnosis is in the enum but rejected ("Network gnosis is not supported for CCTP").
