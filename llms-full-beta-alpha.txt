@@ -114,7 +114,6 @@ Measure user returns over a selected time window instead of only showing lifetim
 
 Beta endpoints require an API key. [Sign up](https://portal.vaults.fyi/signup) to get started, then watch the [changelog](/resources/changelog) for changes before general availability.
 
-
 # [Beta] Get one idle token balance of a Solana wallet
 Source: https://docs.vaults.fyi/api-reference/svm/get-svm-idle-asset
 
@@ -124,7 +123,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/get-svm-idle-asset
 
 `GET https://api.vaults.fyi/beta/svm/portfolio/idle-assets/{userAddress}/{assetAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getSvmIdleAsset`. Section: [Beta endpoints](/api-reference/beta).
@@ -170,10 +169,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List a Solana wallet's idle token balances
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-idle-assets
@@ -184,7 +182,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-idle-assets
 
 `GET https://api.vaults.fyi/beta/svm/portfolio/idle-assets/{userAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmIdleAssets`. Section: [Beta endpoints](/api-reference/beta).
@@ -245,10 +243,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List Solana vault addresses
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-vaults
@@ -259,7 +256,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-vaults
 
 `GET https://api.vaults.fyi/beta/svm/vaults`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmVaults`. Section: [Beta endpoints](/api-reference/beta).
@@ -322,10 +319,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Search and rank Solana vaults with APY and TVL
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults
@@ -336,7 +332,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults
 
 `GET https://api.vaults.fyi/beta/svm/detailed-vaults`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit + 3 per vault returned ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmDetailedVaults`. Section: [Beta endpoints](/api-reference/beta).
@@ -404,10 +400,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Get full detail for one Solana vault
 Source: https://docs.vaults.fyi/api-reference/svm/get-svm-detailed-vault
@@ -418,7 +413,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/get-svm-detailed-vault
 
 `GET https://api.vaults.fyi/beta/svm/detailed-vaults/{vaultAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 3 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getSvmDetailedVault`. Section: [Beta endpoints](/api-reference/beta).
@@ -513,10 +508,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List a Solana wallet's vault positions
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-positions
@@ -527,7 +521,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-positions
 
 `GET https://api.vaults.fyi/beta/svm/portfolio/positions/{userAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmPositions`. Section: [Beta endpoints](/api-reference/beta).
@@ -567,10 +561,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Build an unsigned Solana vault transaction
 Source: https://docs.vaults.fyi/api-reference/svm/create-svm-transaction
@@ -581,7 +574,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/create-svm-transaction
 
 `GET https://api.vaults.fyi/beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `createSvmTransaction`. Section: [Beta endpoints](/api-reference/beta).
@@ -634,10 +627,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Get balances and steps before a Solana vault tx
 Source: https://docs.vaults.fyi/api-reference/svm/get-svm-transaction-context
@@ -648,7 +640,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/get-svm-transaction-context
 
 `GET https://api.vaults.fyi/beta/svm/transactions/context/{userAddress}/{vaultAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 3 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getSvmTransactionContext`. Section: [Beta endpoints](/api-reference/beta).
@@ -735,10 +727,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List a Solana wallet's events across vaults
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-portfolio-events-across-supported-vaults
@@ -749,7 +740,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-portfolio-events-acro
 
 `GET https://api.vaults.fyi/beta/svm/portfolio/events/{userAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 3 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listAllSvmPortfolioEvents`. Section: [Beta endpoints](/api-reference/beta).
@@ -791,10 +782,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`, `504`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`, `504`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List a Solana wallet's events in one vault
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-position-events
@@ -805,7 +795,7 @@ Source: https://docs.vaults.fyi/api-reference/svm/list-svm-position-events
 
 `GET https://api.vaults.fyi/beta/svm/portfolio/events/{userAddress}/{vaultAddress}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmPortfolioEvents`. Section: [Beta endpoints](/api-reference/beta).
@@ -858,10 +848,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Build unsigned Deep AMM deposit txs
 Source: https://docs.vaults.fyi/api-reference/the-deep/create-deep-deposit-transaction
@@ -872,7 +861,7 @@ Source: https://docs.vaults.fyi/api-reference/the-deep/create-deep-deposit-trans
 
 `GET https://api.vaults.fyi/beta/amm/deep/deposit/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `createDeepDepositTransaction`. Section: [Beta endpoints](/api-reference/beta).
@@ -910,10 +899,9 @@ No live 200 response was captured for this operation; the schema is in the OpenA
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Build unsigned Deep AMM withdrawal txs
 Source: https://docs.vaults.fyi/api-reference/the-deep/create-deep-withdrawal-transaction
@@ -924,7 +912,7 @@ Source: https://docs.vaults.fyi/api-reference/the-deep/create-deep-withdrawal-tr
 
 `GET https://api.vaults.fyi/beta/amm/deep/withdraw/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `createDeepWithdrawTransaction`. Section: [Beta endpoints](/api-reference/beta).
@@ -977,10 +965,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Get a wallet's Deep AMM position
 Source: https://docs.vaults.fyi/api-reference/the-deep/get-deep-position
@@ -991,7 +978,7 @@ Source: https://docs.vaults.fyi/api-reference/the-deep/get-deep-position
 
 `GET https://api.vaults.fyi/beta/amm/deep/positions/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getDeepPosition`. Section: [Beta endpoints](/api-reference/beta).
@@ -1031,10 +1018,9 @@ No live 200 response was captured for this operation; the schema is in the OpenA
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List The Deep AMM vaults
 Source: https://docs.vaults.fyi/api-reference/the-deep/list-deep-detailed-vaults
@@ -1045,7 +1031,7 @@ Source: https://docs.vaults.fyi/api-reference/the-deep/list-deep-detailed-vaults
 
 `GET https://api.vaults.fyi/beta/amm/deep/detailed-vaults`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit + 3 per vault returned ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listDeepDetailedVaults`. Section: [Beta endpoints](/api-reference/beta).
@@ -1122,10 +1108,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List Pendle fixed-term (PT) markets
 Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/list-fixed-term-pendle-markets
@@ -1136,7 +1121,7 @@ Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/list-fixed-term-
 
 `GET https://api.vaults.fyi/beta/fixed-term/`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 1 credit + 3 per market returned ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listFixedTermMarkets`. Section: [Beta endpoints](/api-reference/beta).
@@ -1212,10 +1197,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Get one Pendle fixed-term market
 Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/get-fixed-term-market
@@ -1226,7 +1210,7 @@ Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/get-fixed-term-m
 
 `GET https://api.vaults.fyi/beta/fixed-term/detailed/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 3 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getFixedTermMarket`. Section: [Beta endpoints](/api-reference/beta).
@@ -1325,10 +1309,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Build unsigned Pendle swap-in/swap-out txs
 Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/create-fixed-term-transaction
@@ -1339,7 +1322,7 @@ Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/create-fixed-ter
 
 `GET https://api.vaults.fyi/beta/fixed-term/transactions/{action}/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 5 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `createFixedTermTransaction`. Section: [Beta endpoints](/api-reference/beta).
@@ -1395,10 +1378,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] Get balances and steps before a Pendle swap
 Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/get-fixed-term-transaction-context
@@ -1409,7 +1391,7 @@ Source: https://docs.vaults.fyi/api-reference/fixed-term-pendle/get-fixed-term-t
 
 `GET https://api.vaults.fyi/beta/fixed-term/context/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 3 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getFixedTermTransactionContext`. Section: [Beta endpoints](/api-reference/beta).
@@ -1502,10 +1484,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # [Beta] List vaults with opt-in advanced analytics (POST)
 Source: https://docs.vaults.fyi/api-reference/advanced-analytics/list-advanced-vault-analytics
@@ -1632,7 +1613,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
 
-
 # [Beta] Get opt-in advanced analytics for one vault (POST)
 Source: https://docs.vaults.fyi/api-reference/advanced-analytics/get-advanced-vault-analytics
 
@@ -1747,7 +1727,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
 
-
 # [Beta] Get a wallet's returns in one vault over a window
 Source: https://docs.vaults.fyi/api-reference/portfolio/get-partial-returns
 
@@ -1757,7 +1736,7 @@ Source: https://docs.vaults.fyi/api-reference/portfolio/get-partial-returns
 
 `GET https://api.vaults.fyi/beta/portfolio/partial-returns/{userAddress}/{network}/{vaultId}`
 
-- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. This endpoint needs an API key; an invalid key returns 401.
+- Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
 - Credits: 2 credits ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `getPartialReturns`. Section: [Beta endpoints](/api-reference/beta).
@@ -1819,10 +1798,9 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /be
 
 ## Errors
 
-Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
+Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. Requires a Pro API key, or keyless payment via x402 (HTTP 402 without a key). Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documentation/json). Last updated: 2026-10-23._
-
 
 # Alpha endpoints: cross-chain intents, CCTP bridge, flows, holders
 Source: https://docs.vaults.fyi/api-reference/alpha
@@ -1833,7 +1811,7 @@ This page indexes every `/alpha` endpoint (11 operations) and links each one to 
 
 Alpha endpoints are early access. They may change or be removed **without notice** and carry no stability guarantee, so don't depend on them in production flows that need stability. What each stability level promises is on [Versioning and stability](/api-reference/versioning).
 
-Requests go to `https://api.vaults.fyi` (no version suffix; the `/alpha` prefix is part of each path) with the header `x-api-key: $VAULTSFYI_API_KEY`. Every API key can call /alpha endpoints. /alpha endpoints need an API key (they are currently not offered over [x402](/ai-agents/x402)); an invalid key returns 401.
+Requests go to `https://api.vaults.fyi` (no version suffix; the `/alpha` prefix is part of each path) with the header `x-api-key: $VAULTSFYI_API_KEY`. `/alpha` endpoints require a **Pro API key** (they are not offered over [x402](/ai-agents/x402)); a missing, invalid or non-Pro key returns 401.
 
 Unless a row says otherwise: APY values are decimal fractions (`0.0315` = 3.15%), token amounts are integer strings in base units, timestamps are Unix seconds, and list filters that take several values use repeated keys (`allowedNetworks=base&allowedNetworks=arbitrum`). See [Conventions](/api-reference/conventions).
 
@@ -1854,6 +1832,7 @@ Quote, execute and track intent-based moves into a vault on another chain. Only 
 Things to know:
 
 - The quote returns a Permit2 payload. The user signs it; you send the signature to the execute endpoint as `payloadSignature`. Never sign on the user's behalf. See [Transaction safety](/ai-agents/transaction-safety).
+- `POST /alpha/transactions/intent/getQuote` can return HTTP **422** when a quote cannot be produced.
 
 ## CCTP bridge
 
@@ -1956,7 +1935,6 @@ Response, captured 2026-10-23 (trimmed to 1 of 3 days):
 
 Related: [API overview](/api-reference/overview), [Beta](/api-reference/beta), [Conventions](/api-reference/conventions), [Errors](/api-reference/errors), [Versioning](/api-reference/versioning).
 
-
 # [Alpha] List a vault's current holders
 Source: https://docs.vaults.fyi/api-reference/holders/list-vault-holders
 
@@ -2023,7 +2001,6 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /al
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] List vaults a wallet held during a time window
 Source: https://docs.vaults.fyi/api-reference/historical-positions/list-user-historical-positions
@@ -2108,7 +2085,6 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /al
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] Get a wallet's vault balances at a past timestamp
 Source: https://docs.vaults.fyi/api-reference/historical-positions/list-user-historical-balances
@@ -2200,7 +2176,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
 
-
 # [Alpha] Get a vault's daily deposit and redemption flows
 Source: https://docs.vaults.fyi/api-reference/historical/get-historical-daily-vault-flows
 
@@ -2279,7 +2254,6 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /al
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] Quote a cross-chain deposit into a vault
 Source: https://docs.vaults.fyi/api-reference/cross-chain/create-transaction-intent-quote
@@ -2452,7 +2426,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
 
-
 # [Alpha] Execute a signed cross-chain intent
 Source: https://docs.vaults.fyi/api-reference/cross-chain/execute-transaction-intent
 
@@ -2552,7 +2525,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
 
-
 # [Alpha] Get the status of a cross-chain intent
 Source: https://docs.vaults.fyi/api-reference/cross-chain/get-transaction-intent-status
 
@@ -2597,7 +2569,6 @@ No live 200 response was captured for this operation; the schema is in the OpenA
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] Get balances, fees and steps before a CCTP bridge
 Source: https://docs.vaults.fyi/api-reference/cctp-bridge/get-cctp-transaction-context
@@ -2700,7 +2671,6 @@ Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
 
-
 # [Alpha] List a wallet's CCTP transfers in transit
 Source: https://docs.vaults.fyi/api-reference/cctp-bridge/list-cctp-money-in-transit
 
@@ -2751,7 +2721,6 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /al
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] Build unsigned CCTP bridge or claim txs
 Source: https://docs.vaults.fyi/api-reference/cctp-bridge/create-cctp-transaction
@@ -2832,7 +2801,6 @@ Example (Real response captured 2026-10-23; arrays trimmed to 2 items): `GET /al
 Declared statuses: `400`, `401`, `402`, `403`, `404`, `408`, `422`, `429`, `500`, `503`. This endpoint needs an API key; it is not offered over x402. Causes, bodies and retry rules: [Errors, rate limits and retries](/api-reference/errors).
 
 _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/alpha/documentation/json). Last updated: 2026-10-23._
-
 
 # [Alpha] Get the status of a CCTP burn
 Source: https://docs.vaults.fyi/api-reference/cctp-bridge/get-cctp-transaction-status

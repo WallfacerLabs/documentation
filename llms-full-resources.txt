@@ -93,7 +93,6 @@ Every request needs `x-api-key` (except x402 and `GET /v2/health`). Results from
 
 Next: [Introduction](/introduction) (first request), [SDK quickstart](/sdk/quickstart), [Embeddable widget](/use-cases/embeddable-widget).
 
-
 # Embed Yield and Borrowing in Wallets and Consumer Apps
 Source: https://docs.vaults.fyi/use-cases/for-wallets-and-apps
 
@@ -196,7 +195,6 @@ Fee logic is implemented directly in the API payload. No custom smart contract d
 >
 > [Sign up](https://portal.vaults.fyi/signup) to get API access. Pricing details are on the [Plans](/plans/overview.md) page.
 
-
 # vaults.fyi for analysts and researchers: normalized yield, TVL and benchmark data
 Source: https://docs.vaults.fyi/use-cases/for-analysts
 
@@ -212,7 +210,7 @@ All REST requests go to `https://api.vaults.fyi` with the header `x-api-key: $VA
 | - | - | - |
 | APY | `apy.<window>.{base, reward, total}`, windows `1hour`, `1day`, `7day`, `30day`, `90day` | Realized share-price yield plus rewards; `apyComposite` on nested vaults ([calculating APY](/methodology/calculating-apy)) |
 | TVL | `tvl.usd` (integer-USD string), `tvl.native` (base units) | |
-| Reputation Score | `score.vaultScore` (0 to 100, unrounded; observed 27.5–99.1) and four components: protocol TVL history 45 %, vault TVL history 25 %, holder distribution 15 %, asset 15 % | [Reputation Score](/methodology/reputation-score) |
+| Reputation Score | `score.vaultScore` (0 to 100, unrounded; observed 27.5–99.1) and four components: protocol TVL history 45 %, vault TVL history 25 %, holder count 15 %, asset 15 % | [Reputation Score](/methodology/reputation-score) |
 | Benchmarks | USD and ETH benchmark per network: the TVL-weighted APY of the five largest vaults of that denomination | [Benchmark rates](/methodology/benchmark-rates) |
 | History | APY, TVL, share price per vault; asset prices; benchmarks | Oldest first; `granularity` `1hour` (default), `1day`, `1week` |
 | Holders | `holdersData` on detailed vaults; per-holder list on Alpha | [Alpha](/api-reference/alpha) |
@@ -364,7 +362,6 @@ Analyst is the plan aimed at research and data teams (250,000 credits a month); 
 
 _Last updated: 2026-10-23. Facts on this page were checked against the live API on that date; any code shown was executed then._
 
-
 # vaults.fyi for protocols and curators: get listed, check your vault data, track attribution
 Source: https://docs.vaults.fyi/use-cases/for-protocols
 
@@ -419,7 +416,7 @@ What integrators filter on, and where it comes from:
 | - | - |
 | `apy.<window>.total` | Realized yield (share price + rewards), net of fees ([calculating APY](/methodology/calculating-apy)) |
 | `tvl.usd` | TVL in USD |
-| `score.vaultScore` | Reputation Score (0 to 100; observed 27.5–99.1): protocol TVL history 45 %, vault TVL history 25 %, holder distribution 15 %, asset 15 %, minus penalties ([Reputation Score](/methodology/reputation-score)) |
+| `score.vaultScore` | Reputation Score (0 to 100; observed 27.5–99.1): protocol TVL history 45 %, vault TVL history 25 %, holder count 15 %, asset 15 %, minus penalties ([Reputation Score](/methodology/reputation-score)) |
 | `warnings[]`, `flags[]` | Risk signals; many integrators hide vaults with warnings (`allowVaultsWithWarnings=false`) |
 | `isTransactional` | Whether the Transactions API can build deposits for the vault |
 
@@ -439,7 +436,7 @@ Alpha endpoints may change without notice ([versioning](/api-reference/versionin
 
 ## Attribution of partner flows
 
-Deposits built through the Transactions API, or tagged with the attribution suffix, are attributed to the integrating account. Attributed TVL is shown in [portal.vaults.fyi](https://portal.vaults.fyi) by protocol, curator, vault and user; it is not available through the API (large partners can ask the team about API access). See [TVL attribution](/concepts/tvl-attribution).
+Deposits built through the Transactions API with an API key that has `tx_suffix` configured (or self-built calldata tagged via `/v2/transactions/suffix/...`) carry the 24-byte attribution suffix and are attributed to the integrating account. Keys without `tx_suffix` receive a 16-byte stamp that the indexer cannot attribute, and keyless x402 calls are never attributed. Attributed TVL is shown in [portal.vaults.fyi](https://portal.vaults.fyi) by protocol, curator, vault and user; it is not available through the API (large partners can ask the team about API access). See [TVL attribution](/concepts/tvl-attribution).
 
 ## Related pages
 
@@ -448,7 +445,6 @@ Deposits built through the Transactions API, or tagged with the attribution suff
 - [API conventions](/api-reference/conventions), [errors](/api-reference/errors), [transaction safety](/ai-agents/transaction-safety).
 
 _Last updated: 2026-10-23. Facts on this page were checked against the live API on that date; any code shown was executed then._
-
 
 # Embeddable Widget
 Source: https://docs.vaults.fyi/use-cases/embeddable-widget
@@ -542,7 +538,6 @@ The widget uses vaults.fyi’s normalized vault data and transaction infrastruct
 
 Our team can help you create a branded Earn experience.
 
-
 # Glossary
 Source: https://docs.vaults.fyi/resources/glossary
 
@@ -582,7 +577,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Reward APY | Yield from reward-token incentives, converted into the deposit asset. Already included in `total`. | `apy.<window>.reward`; per token `rewards[].apy.<window>` (a number, not an object) | detailed-vault responses | decimal fraction |
 | Total APY | `base + reward` for a window. Use this for display. | `apy.<window>.total` | detailed-vault responses | decimal fraction |
 | Single-window APY | Portfolio and historical endpoints return one window, chosen with `apyInterval`, without the window key. | `apy.base`, `apy.reward`, `apy.total` | `GET /v2/portfolio/positions/{userAddress}`, `GET /v2/historical/{network}/{vaultId}` | decimal fraction |
-| Composite APY (`apyComposite`) | Present only on nested vaults. `intrinsicApy` is the underlying vault's own yield; `totalApy` is this vault's APY compounded with it. | `apyComposite.intrinsicApy.<window>.{base,reward,total}`, `apyComposite.totalApy.<window>.{base,reward,total}`, `apyComposite.vault.vaultId`, `apyComposite.asset` | detailed-vault responses | decimal fraction |
+| Composite APY (`apyComposite`) | Present only on nested vaults. `intrinsicApy` is the underlying vault's own yield; `totalApy` compounds `base` with `intrinsicApy.base` and sums `reward`. | `apyComposite.intrinsicApy.<window>.{base,reward,total}`, `apyComposite.totalApy.<window>.{base,reward,total}`, `apyComposite.vault.vaultId`, `apyComposite.asset` | detailed-vault responses | decimal fraction |
 | Fees | Performance, management, deposit and withdrawal fees. Already reflected in APY; display only, never subtract. | `fees.performanceFee`, `fees.managementFee`, `fees.depositFee`, `fees.withdrawalFee` | detailed-vault responses | decimal fraction |
 | Share price | Assets per whole share. Not a field of the detailed-vault object. | `sharePrice` | `GET /v2/nrt/vault/{network}/{vaultId}/sharePrice`, `GET /v2/historical/{network}/{vaultId}/sharePrice`, portfolio events | number |
 | Benchmark | TVL-weighted average APY of the five largest qualifying vaults of one denomination on one network. `code` is required. | `apy.<window>.{base,reward,total}`, `timestamp`; param `code` = `usd` or `eth` | `GET /v2/benchmarks/{network}`, `GET /v2/historical-benchmarks/{network}` | decimal fraction; Unix seconds |
@@ -630,9 +625,9 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Amount | How much to deposit or withdraw. A decimal such as `1.5` returns 400. `all=true` acts on the whole position. | query params `amount`, `all`; required `assetAddress` | same | integer string, base units. Deposits: asset units. `redeem` / `request-redeem`: vault-share (LP) units on most vaults; asset units on asset-based lending markets such as Aave and Compound v3 |
 | Payload (actions) | The unsigned transactions to sign and send **in order**, waiting for each receipt. `tx.value` is omitted for ERC-20 actions (treat as 0). | `currentActionIndex`, `actions[].name`, `actions[].tx.to`, `actions[].tx.chainId`, `actions[].tx.data`, `actions[].tx.value` | same | `chainId` number; `value` wei string when present |
 | Queued withdrawal | A withdrawal that must be requested, then claimed after the vault processes it: `request-redeem` → poll context until `pendingRequests.redeems[].status` is `ready` → `claim-redeem`. | `pendingRequests.redeems[].status` (`pending`, `ready`), `pendingRequests.redeems[].estimatedResolution` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
-| Cooldown | A waiting period some vaults require before redeem: `start-redeem-cooldown`, then `redeem` when ready. | `vaultSpecificData.cooldownData.status` | same | — |
+| Cooldown | A waiting period some vaults require before claiming a withdrawal: `start-redeem-cooldown`, then `claim-redeem` when ready. | `vaultSpecificData.cooldownData.status`, `pendingRequests.redeems[].status` | same | — |
 | Simulate (deprecated) | A query parameter that no longer does anything. The API does not simulate and does not check balances. | `simulate` | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | — |
-| Attribution suffix | Bytes appended to calldata that attribute a transaction to your API key. Payloads from `/v2/transactions/*` already include it. | `suffix` | `GET /v2/transactions/suffix/{userAddress}/{vaultId}` | hex string without `0x` (48 hex chars observed) |
+| Attribution suffix | 24-byte suffix appended to calldata that attributes a transaction to your API key. Payloads from `/v2/transactions/*` include it only when your key has `tx_suffix` configured (otherwise a 16-byte unattributed stamp is appended; keyless x402 calls are never attributed). | `suffix` | `GET /v2/transactions/suffix/{userAddress}/{vaultId}` | hex string without `0x` (48 hex chars observed) |
 | Rewards claim | Claim reward tokens across vaults for a wallet. | `claimable.<network>[].claimId`, `claimable.<network>[].asset.claimableAmount`, `claimable.<network>[].asset.claimableAmountInUsd`; param `claimIds` (repeat the key) | `GET /v2/transactions/rewards/context/{userAddress}`, `GET /v2/transactions/rewards/claim/{userAddress}` | base units; USD decimal string |
 | Deposit / redeem step type | Coarse hint of the flow shape. An `instant` deposit can still be two transactions (approve, then deposit). | `transactionalProperties.depositStepsType`, `transactionalProperties.redeemStepsType` (`instant`, `complex`) | detailed-vault responses | — |
 
@@ -641,7 +636,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Term | Definition | Field(s) / parameter | Endpoint | Unit |
 | - | - | - | - | - |
 | Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /v2/borrow/markets/` | — |
-| marketAssetId | The asset id inside a market, usually the token address. | `assetsData[].marketAssetId`; path param `marketAssetId` | same | address string |
+| marketAssetId | The asset id inside a market: usually the token address, or `<address>-<identifier>` on protocols such as Aave V4 and Euler. | `assetsData[].marketAssetId`; path param `marketAssetId` | same | string (address or `<address>-<id>`) |
 | Supply / borrow rate | Current annual rates for suppliers and borrowers. | `supplyRate`, `borrowRate`, `utilizationRate` | same | decimal fraction |
 | Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /v2/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
 | Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` | `amount` in base units |
@@ -661,7 +656,6 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 
 Related: [Introduction](/introduction), [API conventions](/api-reference/conventions), [Errors](/api-reference/errors), [Vault discovery](/concepts/vault-discovery), [Portfolio tracking](/concepts/portfolio-tracking), [Transaction flows](/concepts/transaction-flows), [Reputation Score](/methodology/reputation-score), [Calculating APY](/methodology/calculating-apy).
 
-
 # FAQ
 Source: https://docs.vaults.fyi/resources/faq
 
@@ -673,7 +667,7 @@ This page answers the questions developers and agents most often ask about the v
 
 ### Why do I get HTTP 402 instead of 401?
 
-A request **without** an `x-api-key` header returns **402 Payment Required** with an x402 payment challenge (`x402Version: 2`, price in `accepts[].amount`, USDC base units on Base). This lets agents pay per request without a key. Send `x-api-key: <key>` to use your plan instead. A request with an **invalid** key returns **401** (message "An API key is required"). `GET /v2/health` needs no key. `Authorization: Bearer` works only for the MCP server, not for REST. See [Errors](/api-reference/errors) and [x402](/ai-agents/x402).
+A request **without** an `x-api-key` header on a payable v2 or beta endpoint returns **402 Payment Required** with an x402 payment challenge (`x402Version: 2`, price in `accepts[].amount`, USDC base units on Base). This lets agents pay per request without a key. Send `x-api-key: <key>` to use your plan instead. **401** means an invalid key, a key without Pro calling a Pro-gated endpoint (historical, benchmarks, portfolio, transactions, borrow, beta, alpha), or no key on an API-key-only endpoint (`/v2/nrt/*` or `/alpha/*`). `GET /v2/health` needs no key. `Authorization: Bearer` works only for the MCP server, not for REST. See [Errors](/api-reference/errors) and [x402](/ai-agents/x402).
 
 ### Why are results only from Base, Ethereum, Arbitrum and Optimism?
 
@@ -705,7 +699,7 @@ No. APY is a decimal fraction: `0.0316` = 3.16%. It is in `apy.<window>.{base,re
 
 ### Are amounts in wei?
 
-Token amounts are integer strings in the token's **base units** (the smallest unit, "wei" for 18-decimal tokens): 1 USDC (6 decimals) = `"1000000"`, 1 ETH = `"1000000000000000000"`. This applies to transaction `amount` parameters (a decimal such as `1.5` returns 400) and to response fields such as `tvl.native`, `balanceNative` and `positionValueInAsset`. USD values (`tvl.usd`, `balanceUsd`) are decimal strings. Timestamps are Unix seconds.
+Token amounts are integer strings in the token's **base units** (the smallest unit, "wei" for 18-decimal tokens): 1 USDC (6 decimals) = `"1000000"`, 1 ETH = `"1000000000000000000"`. This applies to transaction `amount` parameters (a decimal such as `1.5` returns 400) and to response fields such as `tvl.native`, `balanceNative` and `positionValueInAsset`. `tvl.usd` is an integer string of whole USD; other USD values (`balanceUsd`, `assetPriceInUsd`) are decimal strings. Timestamps are Unix seconds.
 
 ### Why does my positions total look far too high?
 
@@ -735,7 +729,7 @@ Vault data is indexed from chain once per hour. Each vault's `lastUpdateTimestam
 
 ### How does vaults.fyi get its data?
 
-It runs purpose-built contracts as static calls (no gas, no onchain writes) through Infura, Alchemy and Ankr RPC providers. One call can read a value and feed it into the next calculation at a single block height. Results are stored and used for APY, TVL and scores. See [Indexing onchain data](/methodology/indexing-onchain-data).
+It runs purpose-built contracts as static calls (no gas, no onchain writes) through RPC providers including Infura, Alchemy, Ankr, RouteMe and QuickNode. One call can read a value and feed it into the next calculation at a single block height. Results are stored and used for APY, TVL and scores. See [Indexing onchain data](/methodology/indexing-onchain-data).
 
 ### What causes sudden APY spikes?
 
@@ -768,7 +762,6 @@ ERC-4626 vaults expose most of this directly. If reading the data needs a chain 
 Contact [@vaultsfyi](https://twitter.com/vaultsfyi) on X or Farcaster, or submit the [protocol request form](https://listings.vaults.fyi/). Weekly API and app changes are in the [Changelog](/resources/changelog).
 
 Related: [Introduction](/introduction), [Glossary](/resources/glossary), [API conventions](/api-reference/conventions).
-
 
 # Vaults.fyi API & App Changelog
 Source: https://docs.vaults.fyi/resources/changelog
@@ -891,7 +884,6 @@ This page tracks all notable updates to the vaults.fyi API and application, orga
 
 Older entries (37 weeks) are omitted here because they cite endpoints and paths that have since moved; read them at https://docs.vaults.fyi/resources/changelog.md.
 
-
 # Customer Case Studies
 Source: https://docs.vaults.fyi/resources/case-studies
 
@@ -914,7 +906,6 @@ Leading teams across ecosystem portals, wallets, trading platforms, research fir
 - [Maple Finance](/resources/case-studies/maple-finance.md): Real-time benchmark comparisons and independent third-party APY validation for syrupUSDC, building investor trust through transparent performance data.
 
 Ready to build? [Sign up](https://portal.vaults.fyi/signup) to get an API key and start integrating.
-
 
 # Arbitrum: Native Yield Discovery in the Arbitrum Portal
 Source: https://docs.vaults.fyi/resources/case-studies/arbitrum
@@ -967,7 +958,6 @@ The first user benefit is simple access to yield. Over time, the same infrastruc
 ***
 
 Want to add native yield discovery and execution to your ecosystem portal? [Get API access](https://portal.vaults.fyi/signup) to explore the market data, transaction, position tracking, and attribution APIs powering Arbitrum Earn.
-
 
 # Jumper Earn: Cross-Chain Yield Discovery Powered by vaults.fyi
 Source: https://docs.vaults.fyi/resources/case-studies/jumper-earn
@@ -1031,7 +1021,6 @@ vaults.fyi provides infrastructure for measuring distribution and adoption. Jump
 
 Jumper Earn shows how integrators can deliver end-to-end yield experiences by combining vaults.fyi for data, transaction support, and attribution with Jumper and LI.FI for routing and cross-chain execution. [Get API access](https://portal.vaults.fyi/signup) to build a similar integration.
 
-
 # Kraken Wallet: Personalized DeFi Yield Inside a Self-Custody Wallet
 Source: https://docs.vaults.fyi/resources/case-studies/kraken-wallet
 
@@ -1079,7 +1068,6 @@ Building DeFi yield analytics in-house would require maintaining protocol-specif
 
 Ready to add DeFi yield discovery to your wallet or app? [Get API access](https://portal.vaults.fyi/signup) to explore the market data and portfolio endpoints Kraken uses.
 
-
 # Gauntlet: Normalized Onchain Yield Data for DeFi Risk Research
 Source: https://docs.vaults.fyi/resources/case-studies/gauntlet
 
@@ -1119,7 +1107,6 @@ vaults.fyi serves as a data partner supporting Gauntlet's research across DeFi. 
 ***
 
 Integrating DeFi yield data into your research stack? [Get API access](https://portal.vaults.fyi/signup) to explore the historical and market data endpoints Gauntlet uses.
-
 
 # KPK: From Treasury Data to Full-Stack Yield Infrastructure
 Source: https://docs.vaults.fyi/resources/case-studies/kpk
@@ -1181,7 +1168,6 @@ KPK and vaults.fyi continue to expand the relationship as KPK launches new vault
 
 The relationship started with a single data feed. It now points toward a broader infrastructure partnership for curated vault products.
 
-
 # Otus: Smart Yield Account Powered by vaults.fyi
 Source: https://docs.vaults.fyi/resources/case-studies/otus
 
@@ -1235,7 +1221,6 @@ With vaults.fyi, Otus gets one API layer for discovery, risk filtering, transact
 
 Ready to build an agent-managed yield account? [Get API access](https://portal.vaults.fyi/signup) to start integrating.
 
-
 # Maple Finance: Independent APY Benchmarking for Institutional DeFi
 Source: https://docs.vaults.fyi/resources/case-studies/maple-finance
 
@@ -1284,7 +1269,6 @@ This approach aligns Maple with an emerging practice in DeFi: leveraging neutral
 ***
 
 Looking to benchmark your protocol's yield against the DeFi market? [Get API access](https://portal.vaults.fyi/signup) to explore the benchmarks and market data endpoints Maple uses.
-
 
 # Brand Kit
 Source: https://docs.vaults.fyi/resources/brand
