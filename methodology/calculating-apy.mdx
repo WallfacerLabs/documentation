@@ -82,12 +82,15 @@ A spot rate captures one instant and is skewed by liquidity events, large deposi
 
 ## Adjusting for TVL changes
 
-When TVL swings within a window, a simple average misstates yield. vaults.fyi weights each observation by the minimum TVL of two consecutive data points, which avoids inflating yield during large inflows:
+When TVL swings within a window, a simple average misstates yield. vaults.fyi weights each consecutive interval `t` (of length `Δt` seconds) by `min(TVL_t, TVL_(t-1)) × Δt`, which avoids inflating yield during large inflows:
 
+```text
+minTVL_t = min(TVL_t, TVL_(t-1))
+weight_t = minTVL_t × Δt
 ```
-weight_t      = min(TVL_t, TVL_(t-1))
-interest rate = Σ((share_price_t / share_price_(t-1)) × weight_t) / Σ(weight_t) - 1
-```
+
+- **Compounding vaults:** weighted geometric mean of per-interval annualised returns `(share_price_t / share_price_(t-1)) ^ (year / Δt)` using `weight_t`, minus 1.
+- **Non-compounding vaults:** `Σ(Δp_t · minTVL_t) / Σ(minTVL_t · Δt / year)`, where `Δp_t = (share_price_t / share_price_(t-1)) - 1`.
 
 This matters most for new vaults and vaults with sudden large deposits.
 
@@ -117,7 +120,7 @@ If a vault's `total` is higher than its share-price growth suggests, compare `ap
 | `apyComposite.vault.vaultId` | The underlying vault whose share token this vault accepts | — |
 | `apyComposite.asset` | The underlying vault's own deposit asset | — |
 | `apyComposite.intrinsicApy.<window>.{base,reward,total}` | **The yield of the underlying vault (`apyComposite.vault`) on its own**, before this vault adds anything | decimal fraction |
-| `apyComposite.totalApy.<window>.{base,reward,total}` | This vault's `apy.<window>` compounded with `intrinsicApy.<window>`: the full yield a depositor earns in terms of `apyComposite.asset` | decimal fraction |
+| `apyComposite.totalApy.<window>.{base,reward,total}` | Combined yield in terms of `apyComposite.asset`: only `base` compounds (`(1 + base) × (1 + intrinsicApy.base) − 1`), while `reward` is summed (`reward + intrinsicApy.reward`) | decimal fraction |
 
 Windows are `1hour`, `1day`, `7day`, `30day`, `90day`.
 

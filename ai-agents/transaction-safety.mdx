@@ -11,6 +11,7 @@ What vaults.fyi does and does not do:
 - It returns **unsigned** EVM calls. It never signs, never broadcasts and never holds funds. The calls go directly to the token or vault contract.
 - It does **not** check the wallet balance or deposit limits. On 2026-10-23 it built a 1,000 USDC deposit for a wallet holding 78.99 USDC.
 - It does **not** simulate. The REST `simulate` parameter is deprecated and ignored, and v2 responses never contain `simulation`.
+- **Sanctioned addresses are blocked.** A sanctioned `userAddress` returns **HTTP 400** (`Provided user address is sanctioned.`) on both `/v2/transactions/*` and `/v2/borrow/markets/transactions/*`.
 - MCP responses include `stepDecodings` (decoded function and amount), but `fn` can be `null` (seen on vault deposits and reward claims). Then nothing has been decoded for you.
 
 ## Pre-sign checklist
@@ -44,7 +45,7 @@ Run every check on **every** action or step. If any check fails, do not sign. Re
 - **Not every vault uses the ERC-4626 signatures.** Example: Sky Savings USDS (sUSDS, mainnet) deposits with `0x9b8d6d38` = `deposit(uint256 assets, address receiver, uint16 referral)` (observed 2026-10-23). Do not reject a payload only because its selector is not in the list above. Instead, decode it against the target contract's ABI (from a block explorer) or simulate it with `eth_call`, and verify the amount and receiver arguments. Reject when the decoded function, amount or receiver does not match the user's intent.
 - Amounts are **base-unit integers**. 1,000 USDC = `1000000000` (6 decimals) = `0x3b9aca00`. A decimal-place error moves 10⁶× or 10¹²× too much or too little. Recompute from the user's human amount and `asset.decimals`, and compare.
 - `receiver` / `owner` arguments are the user's address unless the user asked otherwise.
-- `data` already ends with the vaults.fyi attribution suffix. Do not append another.
+- `data` already ends with the 24-byte attribution suffix when your API key has `tx_suffix` configured (otherwise a 16-byte unattributed stamp is appended; keyless x402 calls are not attributed). Do not append another suffix.
 - MCP: compare `stepDecodings[].erc20Amount` with your amount and `stepDecodings[].erc20Address` (role `spender`) with the vault. Reject `unlimitedApproval: true` unless the user asked for it.
 
 ### 6. Approvals
@@ -63,7 +64,7 @@ Run every check on **every** action or step. If any check fails, do not sign. Re
 
 - Execute in array order: REST `actions[0]`, `actions[1]`, … (start at `currentActionIndex`); MCP `steps[]` (honour `dependsOnStepId`).
 - Send one, wait for its receipt with status success, then build or send the next. Never send in parallel: a deposit sent before the approval is mined reverts.
-- Queued flows (`request-redeem` → `claim-redeem`, `request-deposit` → `claim-deposit`, `start-redeem-cooldown`) span hours or days. Build the second step only when a fresh context shows the request is claimable (`pendingRequests.*[].status` = `ready`, `currentRedeemStep` = `claim-redeem`).
+- Queued and cooldown flows (`request-redeem` → `claim-redeem`, `request-deposit` → `claim-deposit`, `start-redeem-cooldown` → `claim-redeem`) span hours or days. Build `claim-redeem` only when a fresh context shows **both** `currentRedeemStep === "claim-redeem"` and a `pendingRequests.redeems[]` entry with `status === "ready"` — Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`. (`pendingRequests` is never `null`: it is omitted or holds empty arrays when there are no requests.)
 
 ### 9. Staleness
 

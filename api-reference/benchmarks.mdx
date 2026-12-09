@@ -6,7 +6,7 @@ description: "Index of the v2 benchmark endpoints: current and historical vaults
 
 This section lists the v2 endpoints for the vaults.fyi benchmark rates: a reference APY for USD and ETH strategies on a network. Use them to tell whether a vault's yield beats the market baseline. The methodology is on [Benchmark rates](/methodology/benchmark-rates).
 
-All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Without a key, v2 endpoints return 402 (an [x402](/ai-agents/x402) payment challenge); beta, alpha and NRT endpoints need an API key. APY values are decimal fractions net of fees (`0.0315` = 3.15%); token amounts are integer strings in base units; timestamps are Unix seconds. See [Conventions](/api-reference/conventions).
+All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Benchmark endpoints require a Pro API key, or keyless payment via [x402](/ai-agents/x402) (without a key, payable v2 and beta endpoints return 402; only `/v2/nrt/*` and `/alpha/*` require an API key). APY values are decimal fractions net of fees (`0.0315` = 3.15%); token amounts are integer strings in base units; timestamps are Unix seconds. See [Conventions](/api-reference/conventions).
 
 ## Endpoints
 

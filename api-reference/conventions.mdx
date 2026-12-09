@@ -130,7 +130,7 @@ curl -H "x-api-key: $VAULTSFYI_API_KEY" \
 # {"itemsOnPage":1,"nextPage":1,"data":[{"name":"Aave Plasma USDT0","network":{"name":"plasma",...},"tvl":{"usd":"813496145",...}}],...}
 ```
 
-To cover **every** network, repeat `allowedNetworks` once for each network name that appears in `GET /v2/vaults` (every network that has vaults; `/v2/vaults` has no default scope and returns all vaults in one 1-credit call with `perPage=5000`). Do not take the list from `GET /v2/networks` without handling networks that have no vaults (see above). Passing `disallowedNetworks` without `allowedNetworks` also replaces the default scope with "all networks except these" (verified 2026-10-24: `disallowedNetworks=mainnet` returned vaults on 20 networks).
+To cover **every** network, repeat `allowedNetworks` once for each network name that appears in `GET /v2/vaults` (every network that has vaults; `/v2/vaults` has no default scope and returns all vaults in one 1-credit call with `perPage=5000`). Do not take the list from `GET /v2/networks` without handling networks that have no vaults (see above). On **v2 endpoints and `/beta/fixed-term/` only**, passing `disallowedNetworks` without `allowedNetworks` also clears the default 4-network scope to "all networks except these" (verified live: `disallowedNetworks=mainnet` returned vaults across the other networks).
 
 There is no `allowedNetworks=all` value.
 
@@ -150,7 +150,7 @@ The 4-network default and ascending sort order are part of the v2 contract and w
 | `allowedProtocols` / `disallowedProtocols` | `/v2/protocols` | A protocol `name` (`morpho`) or a `protocolId` (`morpho-v2`). Some IDs contain spaces (`aave-collateral vault-v3`) and must be URL-encoded. |
 | `curators` | `name` from `/v2/curators` | Full organisation names, e.g. `Steakhouse Financial`; a partial name such as `Steakhouse` matches nothing. Unknown names return an empty result with **no** `errors` echo, so resolve user input against `/v2/curators` first (case-insensitive substring match on `name`/`displayName`, then send the exact `name`). |
 | `tags` | `/v2/tags` | Exact tag names from `/v2/tags` (`Liquid Staking`, `RWA`). Matching is case-insensitive (observed 2026-10-23: `liquid staking` returns the same vaults as `Liquid Staking`), but abbreviations do not match: `tags=lst` returns 200 with empty `data`. |
-| `marketId`, `marketAssetId` (borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/v2/borrow/markets/` | `marketId` looks like `<rootAddress>-<marketHash>`. |
+| `marketId`, `marketAssetId` (borrow) | `data[].marketId` and `assetsData[].marketAssetId` from `/v2/borrow/markets/` | `marketId` is `<rootAddress>-<marketHash>` only when the two differ (for example Morpho); otherwise it is the plain root address. `marketAssetId` is usually the asset address, or `<address>-<identifier>` on protocols such as Aave V4 and Euler. |
 
 Path order is fixed: **user, then network, then vault**. For example `/v2/transactions/context/{userAddress}/{network}/{vaultId}` and `/v2/portfolio/positions/{userAddress}/{network}/{vaultId}`. Putting the network first returns 400.
 
@@ -298,10 +298,10 @@ Defaults hide data. Values come from the OpenAPI specs and were confirmed live w
 
 | Endpoint | `allowedNetworks` | `minTvl` (USD) | Sort default | `allowVaultsWithWarnings` | `onlyAppFeatured` | Other defaults |
 | - | - | - | - | - | - | - |
-| `GET /v2/vaults` | all networks (single `network` filter) | none | none | n/a | not applied | `allowCorrupted=false` |
+| `GET /v2/vaults` | all networks (single `network` filter) | none | none | n/a | ignored | `allowCorrupted` ignored (corrupted always excluded) |
 | `GET /v2/assets` | all networks | none | none | n/a | n/a | — |
 | `GET /v2/detailed-vaults` | 4 networks (live) | 100000 (live) | `sortOrder=asc` (live); no `sortBy`, so order is unspecified | `true` | not applied | `allowCorrupted=false` |
-| `GET /v2/portfolio/positions/{userAddress}` | 4 networks (live) | 100000 | `sortOrder=asc` | `true` | not applied | `apyInterval=7day`, `minUsdAssetValueThreshold=1`, `allowCorrupted=false` |
+| `GET /v2/portfolio/positions/{userAddress}` | 4 networks (live) | 100000 | `sortOrder=asc` | `true` | not applied | `apyInterval=7day`, `minUsdAssetValueThreshold` declared (default 1) but never applied, `allowCorrupted=false` |
 | `GET /v2/portfolio/best-vault/{userAddress}` | 4 networks | 100000 | by APY | **`false`** | **`true`** | `apyInterval=7day`, `minUsdAssetValueThreshold=1` |
 | `GET /v2/portfolio/best-deposit-options/{userAddress}` | 4 networks | 100000 | by APY | **`false`** | **`true`** | `apyInterval=7day`, `minUsdAssetValueThreshold=1`, `maxVaultsPerAsset=3` |
 | `GET /v2/portfolio/idle-assets/{userAddress}` | 4 networks | n/a | `sortDirection=asc` (not `sortOrder`) | n/a | n/a | `minUsdAssetValueThreshold=0.5` |
@@ -311,7 +311,7 @@ Defaults hide data. Values come from the OpenAPI specs and were confirmed live w
 | `GET /beta/svm/detailed-vaults` | n/a (Solana) | 100000 | `sortOrder=asc` | n/a | n/a | — |
 | `POST /beta/advanced-analytics` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `allowCorrupted=false` |
 | `GET /v2/borrow/markets/` | all networks | none | — | n/a | n/a | `perPage` ≤ 1000 |
-| `GET /v2/borrow/portfolio/positions/{userAddress}` | all networks | n/a | `sortOrder=asc` | n/a | n/a | `minUsdAssetValueThreshold=1` |
+| `GET /v2/borrow/portfolio/positions/{userAddress}` | all networks | n/a | not sorted unless `sortBy=balanceUsd` (`sortOrder=asc`) | n/a | n/a | `minUsdAssetValueThreshold=1` |
 | `GET /alpha/historical-balances/{userAddress}/{timestamp}` | 4 networks | 100000 | `sortOrder=asc` | `true` | not applied | `apyInterval=7day`, `minUsdAssetValueThreshold=1` |
 
 Consequences:

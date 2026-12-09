@@ -6,7 +6,7 @@ description: "Executed recipe: build an unsigned Solana deposit with the Beta /b
 
 This recipe answers "how do I deposit into a Solana vault?" Solana is not a v2 network: it has its own **Beta** endpoints under `/beta/svm/*`, with base58 addresses and no network path segment. The recipe reads the context, builds an unsigned deposit for 1 USDC, and decodes the returned base64 transaction for signing. Use it to add Solana vaults next to EVM ones. Beta endpoints may change; monitor them ([versioning](/api-reference/versioning)).
 
-Requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Beta endpoints need an API key. All code on this page was run on 2026-10-23; outputs are real. Nothing was signed.
+Requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Beta endpoints require a Pro API key, or keyless payment via [x402](/ai-agents/x402) (without a key, `/beta/svm/*` endpoints return 402 payment offers). All code on this page was run on 2026-10-23; outputs are real. Nothing was signed.
 
 ## Benchmark tasks covered
 

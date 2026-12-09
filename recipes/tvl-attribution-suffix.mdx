@@ -4,7 +4,7 @@ sidebarTitle: "TVL attribution suffix"
 description: "Executed recipe: get the attribution suffix from GET /v2/transactions/suffix/:userAddress/:vaultId (hex without 0x) and append it to self-encoded calldata; Transactions API payloads already include it."
 ---
 
-This recipe answers "I build vault transactions myself; how do I get the deposits attributed to my app?" It fetches the attribution suffix and appends it to calldata you encode yourself. If you use the Transactions API payloads, **do nothing**: they already include it. Use it in apps with their own transaction builder.
+This recipe answers "I build vault transactions myself; how do I get the deposits attributed to my app?" It fetches the attribution suffix and appends it to calldata you encode yourself. If you use the Transactions API with an API key that has `tx_suffix` configured, **do nothing**: payloads already end with the 24-byte attribution suffix (keys without `tx_suffix` get an unattributed 16-byte stamp, and keyless x402 calls are never attributed). Use this recipe in apps with their own transaction builder.
 
 Requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. All code on this page was run on 2026-10-23; outputs are real. Nothing was signed.
 

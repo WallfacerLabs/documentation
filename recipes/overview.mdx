@@ -42,7 +42,7 @@ These benchmark tasks are answered by reference pages rather than code recipes:
 
 ## Rules every recipe follows
 
-- **Auth:** `x-api-key` header on REST. Without it, v2 endpoints return 402 (x402 payment challenge), not 401.
+- **Auth:** `x-api-key` header on REST. Without it, payable v2 and beta endpoints return 402 (x402 payment challenge), not 401; only `/v2/nrt/*` and `/alpha/*` require an API key.
 - **Units:** APY is a decimal fraction, net of fees. Token amounts are base-unit integer strings. Timestamps are Unix seconds.
 - **Defaults:** list and portfolio endpoints search only base, mainnet, arbitrum and optimism unless you pass `allowedNetworks`; `/v2/detailed-vaults` also defaults to `minTvl=100000` and `sortOrder=asc`.
 - **Arrays:** repeat the query key (`allowedNetworks=base&allowedNetworks=arbitrum`).
@@ -52,7 +52,7 @@ These benchmark tasks are answered by reference pages rather than code recipes:
 
 ## SDK equivalents
 
-The [SDK quickstart](/sdk/quickstart) and [SDK reference](/sdk/reference) cover `@vaultsfyi/sdk` 2.3.14 (TypeScript) and `vaultsfyi` 1.3.0 (Python) with the same tested approach; the [wallet integration](/sdk/tutorials/wallet-integration) and [data analytics](/sdk/tutorials/data-analytics) tutorials are SDK versions of several recipes.
+The [SDK quickstart](/sdk/quickstart) and [SDK reference](/sdk/reference) cover `@vaultsfyi/sdk` 2.3.16 (TypeScript) and `vaultsfyi` 1.3.0 (Python) with the same tested approach; the [wallet integration](/sdk/tutorials/wallet-integration) and [data analytics](/sdk/tutorials/data-analytics) tutorials are SDK versions of several recipes.
 
 ## Related pages
 

@@ -6,7 +6,7 @@ description: "Compare vaults.fyi API plans (pay-as-you-go at $0.002 per credit, 
 
 This page answers which vaults.fyi API plan fits your usage, what each costs, and what rate limit applies. It is the one place where plan rate limits are stated. Use it with [Credits](/plans/credits), which gives the credit cost of every endpoint.
 
-Every API key can call every endpoint: v2, beta and alpha. Plans differ only in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
+All API keys can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro receive HTTP 401 on those routes). Plans also differ in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
 
 ## Plan comparison
 
@@ -15,7 +15,7 @@ Every API key can call every endpoint: v2, beta and alpha. Plans differ only in 
 | Price | $0.002 per credit | $399 / month | $599 / month | $999 / month | Custom |
 | Included credits | None; pay per credit used | 250,000 / month | 500,000 / month | 1,000,000 / month | Custom |
 | Rate limit | 600 requests/minute | 600 requests/minute | 1,200 requests/minute | 3,000 requests/minute | Custom |
-| Endpoint access | All | All | All | All | All |
+| Endpoint access | General, detailed vaults, NRT, health; all other v2, beta and alpha require a Pro key | Same | Same | Same | Same |
 | Support | Not stated | Priority, under 24 h SLA | Priority, under 24 h SLA | Priority, under 24 h SLA | Dedicated, under 24 h SLA, on-call for critical issues |
 | Roadmap | — | Standard roadmap requests | Prioritized integrations for requested protocols | Prioritized integrations for requested protocols and chains; prioritized API features | Prioritized integrations and API features; custom feature development |
 
@@ -65,7 +65,7 @@ Pay-as-you-go keys have no spending cap: usage is billed per credit with no uppe
 
 ## Keyless access with x402
 
-AI agents and other autonomous clients can call v2 REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A v2 request sent without `x-api-key` returns HTTP 402 with the price. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints and the MCP server need a key.
+AI agents and other autonomous clients can call payable v2 and beta REST endpoints without an API key by paying per request in USDC on Base with [x402](/ai-agents/x402). A request sent without `x-api-key` returns HTTP 402 with the price, and a verified payment satisfies the Pro-key check. The price is the endpoint's credit cost × $0.002 (see [Credits → Credits and x402 prices](/plans/credits#credits-and-x402-prices)). x402 is available on all priced `/v2/*` endpoints (including `/v2/borrow/*`) and all `/beta/*` endpoints; only vault NRT (`/v2/nrt/*`), `/alpha/*` and the MCP server need an API key. Paid keyless x402 calls are rate-limited to about 10 requests per minute per IP.
 
 x402 payments don't draw on account credits.
 

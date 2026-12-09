@@ -1,19 +1,19 @@
 ---
 title: "SDK quickstart: TypeScript (@vaultsfyi/sdk) and Python (vaultsfyi)"
 sidebarTitle: "Quickstart"
-description: "Install @vaultsfyi/sdk 2.3.14 or vaultsfyi 1.3.0, set VAULTSFYI_API_KEY, and run a tested first script that fetches deposit options for a wallet and one vault's APY; includes response shape, defaults, credit cost and SDK-specific pitfalls."
+description: "Install @vaultsfyi/sdk 2.3.16 or vaultsfyi 1.3.0, set VAULTSFYI_API_KEY, and run a tested first script that fetches deposit options for a wallet and one vault's APY; includes response shape, defaults, credit cost and SDK-specific pitfalls."
 ---
 
 This page gets you from nothing to a working vaults.fyi SDK call in TypeScript or Python. It installs the published packages, sets the API key, runs one script that fetches personalized deposit options for a wallet and one vault's APY, and lists the SDK quirks that break code copied from older docs. Use it before the [SDK reference](/sdk/reference).
 
-Tested on 2026-10-23 with **`@vaultsfyi/sdk` 2.3.14** (Node.js 18+, ESM) and **`vaultsfyi` 1.3.0** (Python 3.8+; tested on 3.9), from a clean install in an empty directory. Both SDKs call the REST API at `https://api.vaults.fyi` and send your key in the `x-api-key` header. Outputs below are real.
+Current published versions: **`@vaultsfyi/sdk` 2.3.16** (Node.js 18+, ESM) and **`vaultsfyi` 1.3.0** (Python 3.8+; tested on 3.9). Examples were verified against the live API from a clean install; both SDKs call `https://api.vaults.fyi` and send your key in the `x-api-key` header. Outputs below are real.
 
 ## 1. Install
 
 TypeScript (the script runs with `tsx`; any ESM TypeScript runner works):
 
 ```bash
-npm install @vaultsfyi/sdk@2.3.14 tsx
+npm install @vaultsfyi/sdk@2.3.16 tsx
 ```
 
 Python:
@@ -36,7 +36,7 @@ export VAULTSFYI_API_KEY="<your API key from portal.vaults.fyi>"
 TypeScript, saved as `quickstart.ts` (the project's `package.json` needs `"type": "module"`):
 
 ```typescript
-// SDK quickstart (TypeScript, @vaultsfyi/sdk 2.3.14). Node >= 18, ESM ("type": "module").
+// SDK quickstart (TypeScript, @vaultsfyi/sdk 2.3.16). Node >= 18, ESM ("type": "module").
 import { VaultsSdk } from '@vaultsfyi/sdk';
 
 const sdk = new VaultsSdk({ apiKey: process.env.VAULTSFYI_API_KEY! }); // sent as x-api-key
@@ -107,7 +107,7 @@ Steakhouse High Yield USDC Edition 7d APY 3.15 %
 
 ## What the first call returned
 
-`getDepositOptions` / `get_deposit_options` wraps `GET /v2/portfolio/best-deposit-options/{userAddress}` and costs **1 credit + 2 per vault returned** (this run: 9 vaults, 19 credits). `getVault` / `get_vault` wraps `GET /v2/detailed-vaults/{network}/{vaultId}` (3 credits). The response, trimmed to one balance and one option (real values):
+`getDepositOptions` / `get_deposit_options` wraps `GET /v2/portfolio/best-deposit-options/{userAddress}` and costs **1 credit + 2 per held asset returned** (`userBalances.length`, not per vault; the endpoint has no `perPage` parameter — e.g., 4 networks with USDC balances = 9 credits). `getVault` / `get_vault` wraps `GET /v2/detailed-vaults/{network}/{vaultId}` (3 credits). The response, trimmed to one balance and one option (real values):
 
 ```json
 {
@@ -158,7 +158,7 @@ Steakhouse High Yield USDC Edition 7d APY 3.15 %
 - **Units are unchanged by the SDK:** APY is a decimal fraction (`0.0315` = 3.15 %), amounts are base-unit strings, timestamps are Unix seconds.
 - **Arrays** (`allowedNetworks: ['base', 'arbitrum']`) are sent as repeated query keys, which is what the API expects.
 - **Errors:** the TypeScript SDK throws an `Error` with only a `message` (no status code) and does not retry; the Python SDK raises typed exceptions and retries 429/5xx. See [SDK reference: errors](/sdk/reference#errors-and-retries).
-- **Keyless x402 mode (TypeScript):** `new VaultsSdk({ client: signer })` exists; 2.3.14 uses an x402 v1 client, while the API uses x402 v2. Use an API key, or an x402 v2 client as shown on [x402](/ai-agents/x402).
+- **Keyless x402 mode (TypeScript):** `new VaultsSdk({ client: signer })` exists; 2.3.16 uses an x402 v1 client (`x402-fetch`), while the API uses x402 v2. Use an API key, or an x402 v2 client as shown on [x402](/ai-agents/x402).
 
 ## Next steps
 

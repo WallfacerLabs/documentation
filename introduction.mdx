@@ -24,7 +24,7 @@ Coverage: 3,000+ vaults (taken from `GET /v2/vaults`), 80+ protocols (126 protoc
 - **Base URL:** `https://api.vaults.fyi`. Every path already starts with its version (`/v2`, `/beta`, `/alpha`). Do not add `/v2` to the base URL: `https://api.vaults.fyi/v2` + `/v2/detailed-vaults` doubles the version prefix and fails.
 - **REST auth:** send `x-api-key: <your key>` on every request. Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup).
 - **MCP auth is different:** the hosted MCP server uses `Authorization: Bearer <key>`. The REST API does not accept `Authorization: Bearer`; a REST call with only that header is treated as keyless.
-- **No key → HTTP 402**, not 401. The 402 body is an x402 payment challenge (pay per request in USDC on Base). An invalid key → HTTP 401. See [Errors](/api-reference/errors) and [x402](/ai-agents/x402).
+- **No key → HTTP 402** on payable v2 and beta endpoints (x402 payment challenge in USDC on Base), not 401. **HTTP 401** means an invalid key, a key without Pro calling a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*`. See [Errors](/api-reference/errors) and [x402](/ai-agents/x402).
 - `GET /v2/health` is public and needs no key.
 
 ## Your first request

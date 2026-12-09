@@ -6,17 +6,17 @@ description: "Index of the cheap v2 reference-data endpoints (1 credit each): va
 
 This section lists the v2 reference-data endpoints. Use them to enumerate vault IDs, resolve asset addresses and decimals, and get the valid values for network, protocol, curator and tag filters. Each costs 1 credit per call. None of them returns APY or TVL; for that, use [Detailed vaults](/api-reference/detailed-vaults).
 
-All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Without a key, v2 endpoints return 402 (an [x402](/ai-agents/x402) payment challenge); beta, alpha and NRT endpoints need an API key.
+All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Without a key, payable v2 and beta endpoints return 402 (an [x402](/ai-agents/x402) payment challenge); only `/v2/nrt/*` and `/alpha/*` require an API key.
 
 ## Endpoints
 
 | Endpoint | Use it when | Required inputs | Credits |
 | - | - | - | - |
-| [`GET /v2/vaults`](/api-reference/general/list-vaults) | Enumerate or resolve `vaultId`s on **all** networks (no default network scope). Identity fields only: no APY or TVL. Filters: `network` (one value), `assetSymbol`, `onlyTransactional`, `onlyAppFeatured`. | None | 1 |
+| [`GET /v2/vaults`](/api-reference/general/list-vaults) | Enumerate or resolve `vaultId`s on **all** networks (no default network scope). Identity fields only: no APY, TVL or protocol filter. Working filters: `network` (one value), `assetSymbol`, `onlyTransactional`. (`onlyAppFeatured` and `allowCorrupted` are ignored and corrupted vaults are always excluded.) | None | 1 |
 | [`GET /v2/assets`](/api-reference/general/list-assets) | Map a token symbol to its `address`, `decimals` and CAIP-19 `assetCaip` on each network, e.g. to convert amounts to base units. | None | 1 |
 | [`GET /v2/networks`](/api-reference/general/list-networks) | Get the 22 supported EVM networks with `name`, `chainId` and `networkCaip`. Use the `name` or CAIP-2 value in other requests. | None | 1 |
 | [`GET /v2/protocols`](/api-reference/general/list-protocols) | Get protocol `name`s and `protocolId`s for `allowedProtocols` / `disallowedProtocols`. Some IDs contain spaces; URL-encode them. | None | 1 |
-| [`GET /v2/curators`](/api-reference/general/list-curators) | Get curator `name`s for the `curators` filter (unknown names are silently ignored) and `displayName`s for display. | None | 1 |
+| [`GET /v2/curators`](/api-reference/general/list-curators) | Get curator `name`s for the `curators` filter (unknown names return an empty result with no `errors` entry) and `displayName`s for display. | None | 1 |
 | [`GET /v2/tags`](/api-reference/general/list-tags) | Get the valid values for the `tags` filter (exact names, e.g. `Liquid Staking`; case-insensitive, no abbreviations). | None | 1 |
 
 Credits are from [Credits](/plans/credits): base cost per call, plus a per-item cost where shown. Pay-as-you-go is $0.002 per credit.

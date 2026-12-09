@@ -4,7 +4,7 @@ sidebarTitle: "Borrowing"
 description: "Borrow-market API (stable v2, /v2/borrow/...): list markets, read a wallet's supplied/borrowed positions and health factor, and build unsigned supply, withdraw, borrow and repay transactions with base-unit amounts."
 ---
 
-This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth is the same as the rest of v2: `x-api-key` header on `https://api.vaults.fyi`. Borrow endpoints need no special plan: they work with a standard `x-api-key` like other v2 endpoints, and a call without a key gets an [x402](/ai-agents/x402) payment offer (observed 2026-12-07).
+This page explains the vaults.fyi borrow-market API: how to list lending markets, read a wallet's supplied and borrowed positions, and build unsigned `supply`, `withdraw`, `borrow` and `repay` transactions. Use it to add borrowing to a wallet or app. These endpoints are part of the stable **v2** API (`/v2/borrow/...`); they moved from Beta in week 47 of 2026 ([changelog](/resources/changelog), [Versioning](/api-reference/versioning)). The old beta-prefixed borrow URLs (same paths under `/beta`) still work and return the same responses, but use `/v2/borrow/...` in new code. Auth uses the `x-api-key` header on `https://api.vaults.fyi`. **All borrow endpoints require a Pro API key** (keys without Pro return 401); keyless calls return an [x402](/ai-agents/x402) payment offer, and a verified x402 payment satisfies the Pro-key check.
 
 Supported markets include Aave V4 Standard Spoke markets on Ethereum, which use the same normalized market, position and transaction model as the other protocols.
 
@@ -12,28 +12,28 @@ Supported markets include Aave V4 Standard Spoke markets on Ethereum, which use 
 
 | Need | Endpoint | Credits |
 | - | - | - |
-| List markets (all networks) | [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 + 5 per market, priced for the full `perPage` |
-| List markets on one network | [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 + 5 per market, priced for the full `perPage` |
+| List markets (all networks) | [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 + 5 per market returned (`itemsOnPage`) |
+| List markets on one network | [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 + 5 per market returned (`itemsOnPage`) |
 | One market | [`GET /v2/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 |
 | Market asset current state | [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 |
 | Market asset history | [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 + 3 per data point |
-| Wallet positions with debt | [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 |
+| Wallet borrow/supply positions | [`GET /v2/borrow/portfolio/positions/{userAddress}`](/api-reference/borrow-markets/list-borrow-positions) | 6 |
 | Wallet position in one market | [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market-position) | 6 |
 | Wallet position for one asset | [`GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-position) | 1 |
 | Wallet events for one asset | [`GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/list-borrow-market-events) | 3 |
 | Transaction context | [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 |
 | Transaction payload | [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) with `?amount=<base units>` or `?all=true` | 5 |
 
-The market lists are priced for the full `perPage` you request, not for the markets actually returned: the default `perPage=50` costs 1 + 5 × 50 = 251 credits, and `perPage=1` costs 6. Set `perPage` to what you need. See [Credits](/plans/credits).
+For API keys, the market lists charge `1 + 5 × itemsOnPage` for the markets actually returned. Only the x402 quote — and x402 `exact` payments — use the full requested `perPage` (`perPage=50` default → 251 credits max, `perPage=10` → 51 max, `perPage=1` → 6 max); x402 `upto` settles on the markets returned. Set `perPage` to what you need. See [Credits](/plans/credits).
 
 ## Identifiers
 
 | Id | Where to get it | Format |
 | - | - | - |
-| `network` | — | Network slug (`base`, `mainnet`, ...). The borrow endpoints document slugs only. |
-| `marketId` | `data[].marketId` from `GET /v2/borrow/markets/` | Morpho: `<marketRootAddress>-<market hash>`, for example `0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb-0x3b82e29f...4bc10` |
-| `marketAssetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address. Path param `{marketAssetId}` (called `{assetId}` in the old beta docs; same value) |
-| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolId>:<marketId>:<marketAssetId>` |
+| `network` | — | Network slug (`base`, `mainnet`, ...). Borrow endpoints accept slugs only (CAIP-2 returns 400). |
+| `marketId` | `data[].marketId` from `GET /v2/borrow/markets/` | `<marketRootAddress>-<marketHash>` only when the two differ (e.g. Morpho: `0xBBBBB...FFCb-0x3b82...4bc10`); otherwise the plain root address (Aave, Compound, Euler, Fluid, Spark). |
+| `marketAssetId` | `data[].assetsData[].marketAssetId` from the markets list | Usually the token address, or `<address>-<identifier>` (Aave V4, Euler). Path param `{marketAssetId}` (called `{assetId}` in the old beta docs; same value). |
+| `positionId` | `data[].assets[].positionId` in positions | `eip155:<chainId>:<protocolKey>:<protocol-specific id>`. The trailing part differs by protocol (Aave V4 `reserveId`, Euler vault address, Fluid root address, Aave V3/Spark pool+asset) — treat it as opaque. |
 
 ## Market data
 
@@ -74,9 +74,9 @@ List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last p
 
 `GET /v2/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units). Position responses can also include the protocol's logo, URL and description.
 
-- The wallet-wide list includes **only markets with outstanding debt**. Supply-only and collateral-only positions are omitted; read them with the single-market or single-asset endpoints.
-- A market appears only if an asset with nonzero `borrowedNative` remains after the asset filters and `minUsdAssetValueThreshold` (default 1 USD). Filtering out the debt asset therefore removes the whole market, including its collateral.
-- When combining results across markets, de-duplicate by `assets[].positionId`: the same economic position can appear in more than one market.
+- The wallet-wide list includes **both positions with debt and supply-only positions**. Positions are not sorted unless you pass `sortBy=balanceUsd`.
+- Filtering out an asset via asset filters or `minUsdAssetValueThreshold` (default 1 USD) affects which positions remain.
+- When combining results across markets, de-duplicate by `assets[].positionId`: the same economic position can appear in more than one market. Treat `positionId` as an opaque string.
 - `assets[].balanceNative` / `balanceUsd` are the wallet's idle token balance (on 2026-10-23 the USDC entry showed `78995979`, the same as the wallet's idle USDC), not the supplied or borrowed amount. Use `suppliedNative` and `borrowedNative` for position size.
 
 ## Transactions
@@ -87,7 +87,7 @@ The flow matches vault transactions: context first, then one payload per action,
 2. `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` with `action` = `supply`, `withdraw`, `borrow` or `repay`, and either:
    - `amount`: integer string in the asset's **base units** (1 USDC = `1000000`), or
    - `all=true`: withdraw or repay the full amount.
-3. The response is `{currentActionIndex, actions[]}` with `actions[].tx = {to, chainId, data, value?}`. Sign and send each action in order and wait for each receipt.
+3. The response is `{currentActionIndex, actions[]}` with `actions[].tx = {to, chainId, data?, value?}` (`data` and `value` are optional). Sign and send each action in order and wait for each receipt.
 
 Vault actions (`deposit`, `redeem`) are rejected with HTTP 400 listing `supply`, `withdraw`, `borrow`, `repay`. Here `withdraw` means withdrawing supplied assets from a borrow market; for vaults the equivalent action is `redeem`.
 
@@ -117,7 +117,9 @@ See [Transaction safety](/ai-agents/transaction-safety).
 | Unknown market | 404 `{"error":"Not Found","message":"Borrow market ... not found"}` (no `statusCode` field) |
 | Vault action such as `deposit` | 400 listing the four borrow actions |
 | Asset not eligible for the action (Compound V3, Morpho, Fluid) | 400 |
-| No `x-api-key` | 402 with an [x402](/ai-agents/x402) payment offer (observed 2026-12-07 on `/v2/borrow/*` and the old beta-prefixed borrow URLs) |
+| Sanctioned `userAddress` | 400 `{"error":"Bad Request","message":"Provided user address is sanctioned."}` |
+| Non-Pro or invalid `x-api-key` | 401 |
+| No `x-api-key` | 402 with an [x402](/ai-agents/x402) payment offer (observed on `/v2/borrow/*` and the old beta-prefixed borrow URLs) |
 
 See [Errors](/api-reference/errors).
 

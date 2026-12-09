@@ -6,7 +6,7 @@ description: "Field-by-field reference for vault objects from GET /v2/detailed-v
 
 This page explains every field of a vaults.fyi vault object, what unit it is in, and what to use it for, plus the related endpoints for analytics, history and near-real-time state. Use it to build vault lists, vault detail pages and filters, or to decide which vaults to show users. Vault objects come from `GET /v2/detailed-vaults` (list, in `data[]`) and `GET /v2/detailed-vaults/{network}/{vaultId}` (one vault); both need the `x-api-key` header on `https://api.vaults.fyi`. Field names and units below were checked against the v2 OpenAPI spec and live responses captured on 2026-10-23.
 
-Before you list vaults, know the defaults: `GET /v2/detailed-vaults` returns only `base`, `mainnet`, `arbitrum` and `optimism`, only vaults with TVL ≥ 100,000 USD (`minTvl`), sorted ascending. Pass `allowedNetworks` (repeat the key per network), `minTvl=0` and `sortOrder=desc` to change that. See [API conventions](/api-reference/conventions).
+Before you list vaults, know the defaults: `GET /v2/detailed-vaults` returns only `base`, `mainnet`, `arbitrum` and `optimism`, only vaults with TVL ≥ 100,000 USD (`minTvl`), and has **no default sort** without `sortBy` (when you do pass `sortBy`, `sortOrder` defaults to `asc`). Pass `allowedNetworks` (repeat the key per network), `minTvl=0`, `sortBy` and `sortOrder=desc` to rank. See [API conventions](/api-reference/conventions).
 
 ## Units used on this page
 
@@ -14,7 +14,7 @@ Before you list vaults, know the defaults: `GET /v2/detailed-vaults` returns onl
 | - | - |
 | APY, fees, rates, ratios | Decimal fraction: `0.0316` = 3.16% |
 | Token amounts (`*Native`, `tvl.native`, capacity, balances) | Integer **string** in base units; divide by 10^`decimals` of that token |
-| USD amounts (`tvl.usd`, `*Usd`, `assetPriceInUsd`) | Decimal string |
+| USD amounts (`tvl.usd`, `*Usd`, `assetPriceInUsd`) | Strings (`tvl.usd` is an integer string of whole USD; `*Usd` and `assetPriceInUsd` are decimal strings) |
 | Timestamps | Unix seconds (integer) |
 
 Real response used in the examples (2026-10-23, `GET /v2/detailed-vaults/base/0xbeeff2490FEffa212faC2f6553682C219E6a8845`, trimmed):
@@ -61,7 +61,7 @@ Real response used in the examples (2026-10-23, `GET /v2/detailed-vaults/base/0x
 | `description` | Strategy description, when provided. |
 | `network.name` | Network slug (`mainnet`, `base`, ...). Use in `{network}` path params. |
 | `network.chainId` | EVM chain id. Not accepted as a `network` value. |
-| `network.networkCaip` | CAIP-2 id (`eip155:8453`); accepted wherever the slug is. |
+| `network.networkCaip` | CAIP-2 id (`eip155:8453`); accepted wherever the slug is, **except** `/v2/borrow/*` endpoints which accept slugs only. |
 | `tags` | Category tags (see [Vault tags](#vault-tags)). |
 | `isAppFeatured` | Shown on app.vaults.fyi. |
 | `lastUpdateTimestamp` | Last hourly index of this vault, Unix seconds. |
@@ -107,7 +107,7 @@ Tags describe the yield mechanism or exposure. A vault can have several. `Lendin
 | `curator.displayName` | Presentation name; fall back to `curator.name`. |
 | `curator.description`, `curator.websiteUrl` | Curator info. |
 | `protocolVaultUrl` | This vault on the protocol's own UI. |
-| `lendUrl` | This vault on app.vaults.fyi. |
+| `lendUrl` | This vault on app.vaults.fyi (present only on transactional vaults). |
 
 ## The asset
 
@@ -158,7 +158,7 @@ All APY values are decimal fractions, net of performance and management fees, an
 | `apyComposite.vault.vaultId`, `apyComposite.vault.address` | The underlying vault. |
 | `apyComposite.asset` | The underlying vault's own deposit asset. |
 | `apyComposite.intrinsicApy.<window>.{base,reward,total}` | The underlying vault's own yield. |
-| `apyComposite.totalApy.<window>.{base,reward,total}` | This vault's `apy.<window>` compounded with `intrinsicApy.<window>`: the full yield in terms of `apyComposite.asset`. |
+| `apyComposite.totalApy.<window>.{base,reward,total}` | Combined yield in terms of `apyComposite.asset`: `base` compounds this vault's base APY with `intrinsicApy.base`, while `reward` is summed (not compounded). |
 
 Same five windows. Worked example: [Calculating APY](/methodology/calculating-apy#apycomposite-nested-vaults).
 
@@ -192,7 +192,7 @@ Reward APYs are already included in `apy.<window>.reward`. Use `rewards[]` to at
 | `score.protocolTvlScore`, `score.vaultTvlScore`, `score.holderScore`, `score.assetScore` | Component scores. |
 | `score.networkScore` | Deprecated; 0 weight. |
 | `score.totalScorePenalty` | Points deducted for flags. |
-| `score.penaltyComponents[]` | `type`, `value`, `content`, `severity`, `endDate`, `resolution` for each active or decaying penalty. |
+| `score.penaltyComponents[]` | At most one entry — the single largest active or decaying penalty (`type`, `value`, `content`, `severity`, `endDate`, `resolution`). Note: `score` itself is optional and omitted on single-vault responses for market-position vault IDs. |
 
 Check `score.vaultScore` client-side if you need a strict threshold. Full definition: [Reputation Score](/methodology/reputation-score).
 
@@ -247,7 +247,7 @@ Prefer `flags` (it has severity and expiry). Flags lower `score.vaultScore`. `al
 
 Read exact steps from the transaction context endpoint. See [Transaction flows](/concepts/transaction-flows).
 
-`instant` means the deposit or redeem finishes in one step without waiting; it can still take two transactions (approve, then deposit). `complex` means the flow has a waiting period between steps, for example `request-redeem` → wait → `claim-redeem`, `start-redeem-cooldown` → wait → `redeem`, or `request-deposit` → wait → `claim-deposit`.
+`instant` means the deposit or redeem finishes in one step without waiting; it can still take two transactions (approve, then deposit). `complex` means the flow has a waiting period between steps, for example `request-redeem` → wait → `claim-redeem`, `start-redeem-cooldown` → wait → `claim-redeem`, or `request-deposit` → wait → `claim-deposit`.
 
 ## Other fields
 

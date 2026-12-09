@@ -28,7 +28,7 @@ Context 3 + payload 5 = **8 credits per step**. A queued withdrawal has two step
 | - | - | - |
 | `redeem` | Instant vault | `GET /v2/transactions/redeem/...` with `all=true` or an `amount` |
 | `request-redeem` | Queued vault, nothing requested yet | `GET /v2/transactions/request-redeem/...` with `all=true` (full position; observed accepted, 200) or an `amount`, plus `assetAddress` |
-| `claim-redeem` | A request is ready to claim | `GET /v2/transactions/claim-redeem/...` |
+| `claim-redeem` | Claim step (verify `pendingRequests.redeems[]` has `status: "ready"` before calling; Ethena reports `claim-redeem` while still `pending`) | `GET /v2/transactions/claim-redeem/...` |
 
 `redeemSteps[]` lists the full sequence for the vault; `pendingRequests.redeems[]` lists open requests with `status` (`pending` or `ready`) and `estimatedResolution`. Other steps exist on some vaults (for example `start-redeem-cooldown`); handle them explicitly rather than guessing.
 
@@ -256,11 +256,11 @@ SEND!=1: not signing (dry run)
 ## Pitfalls
 
 - **Calling `redeem` on a queued vault.** Read `currentRedeemStep` first; a single `redeem` is not enough for queued vaults.
-- **Claiming too early.** Build `claim-redeem` only when the context says `currentRedeemStep: "claim-redeem"` and the request's `status` is `ready`.
+- **Claiming too early.** `currentRedeemStep === "claim-redeem"` does not by itself mean a request is claimable: Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`. Build `claim-redeem` only when **both** `currentRedeemStep === "claim-redeem"` **and** a `pendingRequests.redeems[]` entry has `status === "ready"`.
 - **`all=true` beyond `redeem`.** The spec documents it for `redeem`, but live it is also accepted on `request-redeem` and `claim-redeem` (observed 2026-10-23, 200 on a Lagoon queued vault). `assetAddress` is still required: `all=true` without it returns 400 `assetAddress Required`. For a full queued withdrawal, prefer `request-redeem` with `all=true` over computing an amount: on `redeem` and `request-redeem` it replaces `amount` and redeems the wallet's full share balance. On `claim-redeem` it is accepted and ignored.
 - **The amount unit for `request-redeem` and partial `redeem` depends on the protocol.** `amount` is passed to the vault contract unchanged: on most vaults (ERC-4626, ERC-7540, Ethena, Veda, Compound v2) it is in **vault-share base units** (`lpToken.decimals`); on asset-based lending markets such as Aave and Compound v3 it is in underlying-asset base units. Observed on 2026-10-23 on one ERC-4626 vault (Steakhouse High Yield USDC Edition on Base): `redeem` with `amount=1000000` produced calldata `redeem(0x0f4240, receiver, owner)`, i.e. shares, not USDC. Prefer `all=true` for full withdrawals; for partial ones, decode the calldata. The Lido example uses `lpToken.balanceNative` (stETH vault-token units); do not reuse an underlying-asset position amount for a share-unit protocol.
-- **`pendingRequests` may be `null`** (as above) or omit `redeems`. Treat both as "no requests".
-- **Timestamps in `pendingRequests`** (`estimatedResolution`, `requestTimestamp`) are Unix seconds. `pendingRequests` is filled only for some queue protocols; the signal every vault provides is `currentRedeemStep` becoming `claim-redeem`.
+- **`pendingRequests` is never `null` in the raw API response.** When there are no requests, the key is omitted (the `null` in the `jq` output above comes from `jq` projecting an absent key) or returned as empty arrays (`{"deposits": [], "redeems": []}` on vaults such as Ethena `sUSDe`). Treat absent and empty arrays as "no requests".
+- **Timestamps in `pendingRequests`** (`estimatedResolution`, `requestTimestamp`) are Unix seconds. Require both `currentRedeemStep === "claim-redeem"` and `pendingRequests.redeems[].status === "ready"` before building `claim-redeem`.
 
 ## Related pages
 

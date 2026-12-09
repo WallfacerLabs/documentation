@@ -13,7 +13,7 @@ Every hour, vaults.fyi runs purpose-built contracts as **static calls**. A stati
 - **Efficiency:** one call can read a value and feed it into the next calculation, which a standard multicall cannot do.
 - **Consistency:** all values in one calculation are read at the same block height.
 
-Results are stored in the vaults.fyi database and used for APY, TVL, scores and API responses. RPC requests are spread across Infura, Alchemy and Ankr so one provider's outage does not stall indexing.
+Results are stored in the vaults.fyi database and used for APY, TVL, scores and API responses. RPC requests are spread across providers including Infura, Alchemy, Ankr, RouteMe and QuickNode so one provider's outage does not stall indexing.
 
 ## How share price is read, by vault type
 

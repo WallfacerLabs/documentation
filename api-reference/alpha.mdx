@@ -8,7 +8,7 @@ This page indexes every `/alpha` endpoint (11 operations) and links each one to 
 
 Alpha endpoints are early access. They may change or be removed **without notice** and carry no stability guarantee, so don't depend on them in production flows that need stability. What each stability level promises is on [Versioning and stability](/api-reference/versioning).
 
-Requests go to `https://api.vaults.fyi` (no version suffix; the `/alpha` prefix is part of each path) with the header `x-api-key: $VAULTSFYI_API_KEY`. Every API key can call /alpha endpoints. /alpha endpoints need an API key (they are currently not offered over [x402](/ai-agents/x402)); an invalid key returns 401.
+Requests go to `https://api.vaults.fyi` (no version suffix; the `/alpha` prefix is part of each path) with the header `x-api-key: $VAULTSFYI_API_KEY`. `/alpha` endpoints require a **Pro API key** (they are not offered over [x402](/ai-agents/x402)); a missing, invalid or non-Pro key returns 401.
 
 Unless a row says otherwise: APY values are decimal fractions (`0.0315` = 3.15%), token amounts are integer strings in base units, timestamps are Unix seconds, and list filters that take several values use repeated keys (`allowedNetworks=base&allowedNetworks=arbitrum`). See [Conventions](/api-reference/conventions).
 
@@ -29,6 +29,7 @@ Quote, execute and track intent-based moves into a vault on another chain. Only 
 Things to know:
 
 - The quote returns a Permit2 payload. The user signs it; you send the signature to the execute endpoint as `payloadSignature`. Never sign on the user's behalf. See [Transaction safety](/ai-agents/transaction-safety).
+- `POST /alpha/transactions/intent/getQuote` can return HTTP **422** when a quote cannot be produced.
 
 ## CCTP bridge
 

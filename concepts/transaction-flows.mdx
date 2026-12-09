@@ -80,7 +80,7 @@ The response is `{currentActionIndex, actions[]}`. Each action is `{name, tx: {t
 
 - An ERC-20 deposit usually returns **two** actions: an `approve` on the token, then the deposit on the vault.
 - `tx.value` is **omitted** when no native token is sent (all ERC-20 actions). Treat a missing `value` as `0`; do not call `BigInt(tx.value)` without a default.
-- `tx.data` can be absent for native-token deposits; `tx.value` can be non-zero. Pass `data` only when present and always pass `value` (missing means 0). Value-only deposits have no calldata or attribution suffix. When present, vault-call `tx.data` already ends with the vaults.fyi attribution suffix (24 bytes; approve calls are not suffixed). Do not append another; see [TVL attribution](/concepts/tvl-attribution).
+- `tx.data` can be absent for native-token deposits; `tx.value` can be non-zero. Pass `data` only when present and always pass `value` (missing means 0). Value-only deposits have no calldata or attribution suffix. When present, vault-call `tx.data` ends with the 24-byte vaults.fyi attribution suffix only when your API key has `tx_suffix` configured (otherwise a 16-byte stamp that the indexer cannot attribute is appended; keyless x402 calls are never attributed; approve calls are not suffixed). Do not append another suffix; see [TVL attribution](/concepts/tvl-attribution).
 
 Real response (2026-10-23, deposit of 1 USDC = `amount=1000000`):
 
@@ -191,10 +191,10 @@ Call `redeem` with `amount` or `all=true`. Real response (2026-10-23, `GET /v2/t
 When `currentRedeemStep` is `request-redeem`, the vault has a withdrawal queue:
 
 1. **Request.** Call `GET /v2/transactions/request-redeem/{userAddress}/{network}/{vaultId}?assetAddress=<asset>&amount=<amount>` (or `all=true`), then sign and send the actions in order.
-2. **Wait.** Poll the context endpoint. Read `pendingRequests.redeems[]`: `status` is `pending` until the vault processes the request, then `ready`. `estimatedResolution` gives an estimate when the protocol exposes one. Some vaults expose state in `vaultSpecificData` instead (for example `vaultSpecificData.claimData` or `vaultSpecificData.cooldownData.status`). `currentRedeemStep` changes to `claim-redeem` when claiming is possible; then call its `actionsUrl`. You don't pass claim IDs: the claim payload finds claimable requests on-chain. `vaultSpecificData` timestamps such as `withdrawalStart` and `withdrawalEnd` are Unix seconds.
+2. **Wait.** Poll the context endpoint. Read `pendingRequests.redeems[]` (`pendingRequests` is never `null`; it is absent or holds empty arrays when there are no requests): `status` is `pending` until the vault processes the request, then `ready`. `estimatedResolution` gives an estimate when the protocol exposes one. Some vaults expose state in `vaultSpecificData` instead (for example `vaultSpecificData.claimData` or `vaultSpecificData.cooldownData.status`). **Do not rely on `currentRedeemStep === "claim-redeem"` alone**: Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`. Require **both** `currentRedeemStep === "claim-redeem"` and a `pendingRequests.redeems[]` entry with `status === "ready"` before calling `claim-redeem`. You don't pass claim IDs: the claim payload finds claimable requests on-chain. `vaultSpecificData` timestamps such as `withdrawalStart` and `withdrawalEnd` are Unix seconds.
 3. **Claim.** Call `GET /v2/transactions/claim-redeem/{userAddress}/{network}/{vaultId}?assetAddress=<asset>&all=true`, then sign and send.
 
-Vaults with a cooldown use `start-redeem-cooldown` first, then `redeem` when `vaultSpecificData.cooldownData.status` is `ready`.
+Vaults with a cooldown (such as Aave Umbrella and Yearn V3) use `start-redeem-cooldown` first, then `claim-redeem` once the cooldown is ready.
 
 **Observed on an ERC-4626 vault (2026-10-23):** `GET /v2/transactions/redeem/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045/base/0xbeeff2490FEffa212faC2f6553682C219E6a8845?assetAddress=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&amount=1000000` (Steakhouse High Yield USDC Edition) returned one action whose calldata is `redeem(0x0f4240, receiver, owner)` (selector `0xba087652`, first argument 1,000,000). ERC-4626 `redeem` takes a number of **shares**, so on this vault `amount` was passed through as vault-share (`lpToken.decimals`) base units, not as USDC. Decode the calldata before signing: if you want a fixed amount of the underlying asset, convert it to shares first, or use `all=true` for a full withdrawal.
 
@@ -225,15 +225,17 @@ The API returns the same `actions[]` (plain `to`, `data`, `value` calls) for eve
 | `amount` with decimals (`1.5`) | 400, "Expected bigint" |
 | Missing `assetAddress` | 400, "Required" |
 | Token the vault does not accept | 400, "Asset ... is not investable in ..." |
+| Sanctioned `userAddress` | 400, `"Provided user address is sanctioned."` (also on `/v2/borrow/markets/transactions/*`) |
 | Unknown action (`stake`) | 400 listing the eight valid actions |
 | Amount above the wallet balance | **200 with a payload** (no check) |
+| Invalid or non-Pro `x-api-key` | 401 |
 | No `x-api-key` | 402 x402 payment challenge |
 
 400 bodies carry a JSON-encoded Zod array inside `message`. See [Errors](/api-reference/errors).
 
 ## TVL tracking
 
-Payloads from `/v2/transactions/*` already include the attribution suffix, so deposits and withdrawals made through them are attributed to your API key in [portal.vaults.fyi](https://portal.vaults.fyi). If you build transactions yourself, see [TVL attribution](/concepts/tvl-attribution).
+Payloads from `/v2/transactions/*` include the 24-byte attribution suffix when your API key has `tx_suffix` configured (otherwise a 16-byte unattributed stamp is appended, and keyless x402 calls are never attributed), so deposits and withdrawals made with an attribution-enabled key appear in [portal.vaults.fyi](https://portal.vaults.fyi). If you build transactions yourself, see [TVL attribution](/concepts/tvl-attribution).
 
 ## Related
 

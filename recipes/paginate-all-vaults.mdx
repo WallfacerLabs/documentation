@@ -17,7 +17,7 @@ T02 (paginate every vault). See the [recipes overview](/recipes/overview).
 - An API key exported as `VAULTSFYI_API_KEY`.
 - curl and jq, Python 3.9+ with `requests`, or Node.js 18+.
 
-**Scope of the recorded examples:** the queries below omit `allowCorrupted`, so they exclude corrupted vaults (`allowCorrupted=false` by default). They are not an unfiltered inventory. To enumerate every vault, pass `allowCorrupted=true` on both `/v2/vaults` and `/v2/detailed-vaults`. For full detailed coverage also pass all desired networks, `minTvl=0`, remove the example's `allowedAssets=USDT0` restriction, and set `allowVaultsWithWarnings=true` explicitly (already the detailed-list default). The identity list has no warnings filter. Including corrupted/warned records is for completeness, not a recommendation to deposit.
+**Scope of the recorded examples:** the queries below omit `allowCorrupted`, so they exclude corrupted vaults (`allowCorrupted=false` by default). To include corrupted vaults in a detailed pull, pass `allowCorrupted=true` on `/v2/detailed-vaults` (note that `/v2/vaults` currently ignores `allowCorrupted` and `onlyAppFeatured` and always excludes corrupted vaults). For full detailed coverage also pass all desired networks, `minTvl=0`, remove the example's `allowedAssets=USDT0` restriction, and set `allowVaultsWithWarnings=true` explicitly (already the detailed-list default). Including corrupted/warned records is for completeness, not a recommendation to deposit.
 
 ## How pagination works
 
@@ -195,7 +195,7 @@ Python and TypeScript printed identical lines:
 
 - **Checking `nextPage === null` or `nextPage == None`.** It is never null: the key is missing on the last page. Test for presence (`"nextPage" not in body`, `body.nextPage === undefined`).
 - **Treating the response as an array.** Rows are in `data`; `itemsOnPage` is the count on this page, not the total.
-- **Default scope on `/v2/detailed-vaults`.** Only base, mainnet, arbitrum and optimism, and only vaults with TVL ≥ $100,000. Pass every network (repeated `allowedNetworks` keys), `minTvl=0`, `allowCorrupted=true` and `allowVaultsWithWarnings=true`, with no asset restriction, for a full detailed pull. `/v2/vaults` has no network default but also needs `allowCorrupted=true` for a complete identity list.
+- **Default scope on `/v2/detailed-vaults`.** Only base, mainnet, arbitrum and optimism, and only vaults with TVL ≥ $100,000. Pass every network (repeated `allowedNetworks` keys), `minTvl=0`, `allowCorrupted=true` and `allowVaultsWithWarnings=true`, with no asset restriction, for a full detailed pull. `/v2/vaults` has no network default, but ignores `allowCorrupted` and `onlyAppFeatured` and always excludes corrupted vaults.
 - **Taking network names from `/v2/networks`.** It lists networks with no vaults, which `/v2/detailed-vaults` reports in `errors.unsupportedNetworks`; the snippets treat that as an error. Use the names seen in `/v2/vaults`.
 - **Unbounded loops.** Cap the number of pages and sleep between calls; watch `x-ratelimit-remaining` ([errors](/api-reference/errors#429-rate-limit-exceeded)).
 - **Large `perPage` on detailed endpoints.** Cost scales with rows returned, not calls.

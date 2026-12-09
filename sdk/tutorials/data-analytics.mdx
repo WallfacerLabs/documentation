@@ -6,12 +6,12 @@ description: "Tested SDK walkthrough for analysts: page through /v2/detailed-vau
 
 This tutorial builds a small analytics pipeline with the vaults.fyi SDK: a complete vault list across chosen networks, a 90-day daily APY series for one vault, and a one-vault report against the network's USD benchmark. Use it for dashboards, research notes and allocator reports. REST versions are in the recipes [paginate all vaults](/recipes/paginate-all-vaults) and [vault history vs benchmark](/recipes/vault-history-vs-benchmark).
 
-Tested on 2026-10-23 with **`@vaultsfyi/sdk` 2.3.14** and **`vaultsfyi` 1.3.0** against the live API. The SDKs send the key as `x-api-key`. APY values are decimal fractions (`0.0315` = 3.15 %); timestamps are Unix seconds.
+Current published versions: **`@vaultsfyi/sdk` 2.3.16** and **`vaultsfyi` 1.3.0** (examples tested against the live API). The SDKs send the key as `x-api-key`. APY values are decimal fractions (`0.0315` = 3.15 %); timestamps are Unix seconds.
 
 ## Prerequisites
 
 - An API key in `VAULTSFYI_API_KEY` ([SDK quickstart](/sdk/quickstart)).
-- TypeScript: Node.js 18+, `@vaultsfyi/sdk@2.3.14`, ESM. Python: Python 3.8+, `vaultsfyi==1.3.0`.
+- TypeScript: Node.js 18+, `@vaultsfyi/sdk@2.3.16`, ESM. Python: Python 3.8+, `vaultsfyi==1.3.0`.
 
 ## Credit cost of this run
 
@@ -28,7 +28,7 @@ Tested on 2026-10-23 with **`@vaultsfyi/sdk` 2.3.14** and **`vaultsfyi` 1.3.0** 
 ## TypeScript
 
 ```typescript
-// Data analytics with @vaultsfyi/sdk 2.3.14: page through a vault list, pull 90 days of daily APY,
+// Data analytics with @vaultsfyi/sdk 2.3.16: page through a vault list, pull 90 days of daily APY,
 // compare with the USD benchmark, and print a one-vault report. Node >= 18, ESM.
 import { VaultsSdk } from '@vaultsfyi/sdk';
 
@@ -139,9 +139,14 @@ print(f"{len(series)} daily points, mean 7d APY {pct(statistics.mean(series))}, 
 # 3) Report: vault vs the network's USD benchmark, same 7-day window.
 vault = client.get_vault(NETWORK, VAULT_ID)
 bench = client.get_benchmarks(NETWORK, "usd")  # code is required: "usd" or "eth"
-v7, b7 = vault["apy"]["7day"]["total"], bench["apy"]["7day"]["total"]
+bench_apy = bench.get("apy")  # nullable in OpenAPI
+if not bench_apy:
+    raise RuntimeError("no benchmark for this network")
+v7 = (vault.get("apy") or {}).get("7day", {}).get("total", 0.0)
+b7 = bench_apy["7day"]["total"]
+score_val = (vault.get("score") or {}).get("vaultScore")  # score is optional
 print({"name": vault["name"], "apy7d": pct(v7), "tvlUsd": int(vault["tvl"]["usd"]),
-       "vaultScore": round(vault["score"]["vaultScore"], 1), "benchmark7d": pct(b7),
+       "vaultScore": round(score_val, 1) if score_val is not None else None, "benchmark7d": pct(b7),
        "spreadBp": round((v7 - b7) * 10_000)})
 ```
 

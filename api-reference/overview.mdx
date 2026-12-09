@@ -30,10 +30,10 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Every key can call every endpoint (v2, beta and alpha), including borrow. Plans differ only in price, included credits, rate limit and support. See [Plans and pricing](/plans/overview).
-- **No key, v2 endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. You can pay per request with USDC on Base instead of using a key. See [x402](/ai-agents/x402).
-- **No key, beta, alpha and vault NRT (`/v2/nrt/*`) endpoints:** these need an API key; they are not offered over x402. Exceptions: borrow endpoints (`/v2/borrow/*`, and the old beta-prefixed borrow URLs) and `POST /beta/advanced-analytics` return a 402 x402 offer.
-- **Invalid key:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Any valid key can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro get HTTP 401 on those routes). See [Plans and pricing](/plans/overview).
+- **No key, payable v2 and beta endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. Every priced `/v2/*` endpoint (including `/v2/borrow/*` and borrow NRT) and every `/beta/*` endpoint returns a 402 offer; a verified x402 payment satisfies the Pro-key check. See [x402](/ai-agents/x402).
+- **No key, vault NRT (`/v2/nrt/*`) and `/alpha/*` endpoints:** HTTP **401** with no x402 offer — these endpoints require an API key (and `/alpha/*` requires a Pro key).
+- **Invalid key or missing Pro access:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
 - **Public:** `GET /v2/health` needs no key.
 - **MCP is different.** The hosted MCP server takes the same key as `Authorization: Bearer <key>`, not `x-api-key`. See [MCP server](/ai-agents/mcp-server).
 
@@ -143,7 +143,7 @@ The full rules are on [Conventions](/api-reference/conventions). These are the o
 | - | - |
 | APY | Decimal fraction, net of fees: `0.0315` = 3.15%. Shape `apy.<window>.{base, reward, total}`, where `total = base + reward`. Windows on detailed vaults: `1hour`, `1day`, `7day`, `30day`, `90day`. Values can be negative or far above 1. |
 | Token amounts | Integer strings in base units. 1 USDC = `"1000000"` (6 decimals). Transaction `amount` must be base units; `amount=1.5` returns 400. |
-| USD values | Strings (`tvl.usd`, `balanceUsd`, `assetPriceInUsd`). Parse them as decimals. |
+| USD values | Strings (`tvl.usd` is an integer string of whole USD; `balanceUsd` and `assetPriceInUsd` are decimal strings). Parse them as numbers. |
 | Timestamps | Unix **seconds** (`fromTimestamp=1792540800`). Milliseconds return 400. |
 | Networks | Name (`base`, `mainnet`) or CAIP-2 (`eip155:8453`). A bare chain ID (`8453`) or `ethereum` is rejected. |
 | Array query params | Repeat the key: `allowedNetworks=base&allowedNetworks=arbitrum`. A comma list (`base,arbitrum`) returns 200 with **0 results**. |
@@ -203,11 +203,11 @@ Branch on the HTTP status first. The full catalog, with real bodies, is on [Erro
 | Status | Meaning (observed 2026-10-23) | Retry? |
 | - | - | - |
 | 400 | Validation failure (`message` is a JSON-encoded array of Zod issues), or a v2 resource not found (`"Vault … on network base not found"`) | No, fix the request |
-| 401 | Invalid key | No |
-| 402 | No `x-api-key` on a v2 endpoint: x402 payment challenge | No, add the key |
-| 403 | Credits exhausted (documented in the spec; not observed) | No, top up |
-| 404 | Unknown route, wrong HTTP method, or a borrow market or beta resource not found | No |
-| 429 | Rate limit exceeded (documented; not observed) | Yes, after `x-ratelimit-reset` seconds |
+| 401 | Invalid key, key without Pro on a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*` | No |
+| 402 | No `x-api-key` on a payable v2 or beta endpoint: x402 payment challenge | No, add the key or pay |
+| 403 | Credits exhausted (Enterprise keys skip this check) | No, top up |
+| 404 | Unknown route, wrong HTTP method, or an NRT vault, borrow market or beta resource not found | No |
+| 429 | Rate limit exceeded (carries `Retry-After`) | Yes, after `Retry-After` or `x-ratelimit-reset` seconds |
 | 500 | Server error | At most once, then report |
 | 503, 504 | Upstream or gateway timeout; 504 carries `retry-after: 120` | Yes, with backoff |
 
@@ -249,7 +249,7 @@ Use the specs for code generation and agent tool definitions. Remember to set th
 - beta: [https://api.vaults.fyi/beta/documentation/json](https://api.vaults.fyi/beta/documentation/json)
 - alpha: [https://api.vaults.fyi/alpha/documentation/json](https://api.vaults.fyi/alpha/documentation/json)
 
-The v2 spec's `info.description` says "Basic API key use is limited to 10 requests per minute". That figure is not a plan limit. Keys get 600 to 3,000 requests per minute depending on the plan: see [Plans and pricing](/plans/overview) and the `x-ratelimit-*` headers.
+Paid keyless (x402) calls are rate-limited to about 10 requests per minute per IP. For API keys, the v2 spec's `info.description` mentions 10 requests per minute, which is not a plan limit: keys get 600 to 3,000 requests per minute depending on the plan (see [Plans and pricing](/plans/overview) and the `x-ratelimit-*` headers).
 
 ## Transactions are unsigned
 

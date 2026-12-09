@@ -29,7 +29,7 @@ There are no separate "single-vault APY history" fields on the detailed-vault ob
 | - | - | - |
 | `allowedNetworks` | `base`, `mainnet`, `arbitrum`, `optimism` | Every other network is excluded. Example: `allowedAssets=USDT0` returned 0 vaults although an $812M USDT0 vault exists on Plasma. |
 | `minTvl` | `100000` (USD) | Smaller vaults are excluded. Pass `minTvl=0` to include them. |
-| `sortOrder` | `asc` | Lowest first. Use `sortOrder=desc` with `sortBy=apy7day` for "top APY". |
+| `sortOrder` | `asc` | There is **no default sort** without `sortBy` (order is unspecified). Once you pass `sortBy`, `sortOrder=asc` puts the lowest first — pass `sortOrder=desc` with `sortBy=apy7day` for "top APY". |
 | `allowVaultsWithWarnings` | `true` | Flagged vaults are included. |
 | `allowCorrupted` | `false` | Vaults with unreliable data are excluded. |
 | `perPage` | `50` (max 5000) | `nextPage` is absent on the last page. |

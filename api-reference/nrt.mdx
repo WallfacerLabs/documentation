@@ -6,7 +6,7 @@ description: "Index of the v2 NRT endpoints that read a vault's share price, tot
 
 This section lists the v2 near-real-time (NRT) endpoints. They read vault state from chain instead of from the hourly index. Use them when you need the current share price or totals, for example for deposit previews or live dashboards.
 
-All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. NRT endpoints need an API key; they are not offered over x402.
+All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Vault NRT endpoints work with any valid API key and return 401 without one (not offered over x402). An unknown vault returns **404** (not 400).
 
 ## Endpoints
 

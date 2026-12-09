@@ -14,7 +14,7 @@ All REST requests go to `https://api.vaults.fyi` with the header `x-api-key: $VA
 | - | - | - |
 | APY | `apy.<window>.{base, reward, total}`, windows `1hour`, `1day`, `7day`, `30day`, `90day` | Realized share-price yield plus rewards; `apyComposite` on nested vaults ([calculating APY](/methodology/calculating-apy)) |
 | TVL | `tvl.usd` (integer-USD string), `tvl.native` (base units) | |
-| Reputation Score | `score.vaultScore` (0 to 100, unrounded; observed 27.5–99.1) and four components: protocol TVL history 45 %, vault TVL history 25 %, holder distribution 15 %, asset 15 % | [Reputation Score](/methodology/reputation-score) |
+| Reputation Score | `score.vaultScore` (0 to 100, unrounded; observed 27.5–99.1) and four components: protocol TVL history 45 %, vault TVL history 25 %, holder count 15 %, asset 15 % | [Reputation Score](/methodology/reputation-score) |
 | Benchmarks | USD and ETH benchmark per network: the TVL-weighted APY of the five largest vaults of that denomination | [Benchmark rates](/methodology/benchmark-rates) |
 | History | APY, TVL, share price per vault; asset prices; benchmarks | Oldest first; `granularity` `1hour` (default), `1day`, `1week` |
 | Holders | `holdersData` on detailed vaults; per-holder list on Alpha | [Alpha](/api-reference/alpha) |

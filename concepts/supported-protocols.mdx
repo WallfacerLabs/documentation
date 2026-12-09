@@ -21,7 +21,7 @@ Unknown filter values never return an error: the response is HTTP 200 with fewer
 
 ## Networks
 
-The `network` path parameter and the `allowedNetworks` / `disallowedNetworks` filters accept the slug or the CAIP-2 id. In a path, a bare chain id (`8453`) or an unknown name such as `ethereum` returns HTTP 400. In a filter, an unknown value returns HTTP 200 with the value echoed in `errors.unsupportedNetworks`. See [Errors](/api-reference/errors).
+The `network` path parameter and the `allowedNetworks` / `disallowedNetworks` filters accept the slug or the CAIP-2 id — **except on `/v2/borrow/*`**, which accepts network slugs only (CAIP-2 ids return HTTP 400). In a path, a bare chain id (`8453`) or an unknown name such as `ethereum` returns HTTP 400. In a filter (outside borrow), an unknown value returns HTTP 200 with the value echoed in `errors.unsupportedNetworks`. See [Errors](/api-reference/errors).
 
 | Network | Slug | CAIP-2 | Chain id |
 | - | - | - | -: |
@@ -97,7 +97,7 @@ curl -s --get "https://api.vaults.fyi/v2/detailed-vaults" \
   --data-urlencode "allowedNetworks=mainnet"
 ```
 
-Protocol matching differs by endpoint. v2 detailed vaults, positions, `/v2/vaults` and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive. Borrow markets (`/v2/borrow/*`) also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
+Protocol matching differs by endpoint. v2 detailed vaults, positions and beta advanced analytics match the protocol `name` or `protocolId`, case-insensitive (`GET /v2/vaults` has no protocol filter). Borrow markets (`/v2/borrow/*`) also match `name` or `protocolId`; beta SVM endpoints additionally accept the numeric protocol id. Beta fixed-term matches the protocol name only.
 
 ### Protocols by name
 
@@ -122,7 +122,7 @@ To check a vault, read `isTransactional` on its `GET /v2/detailed-vaults` or `GE
 
 An `instant` deposit can still involve two transactions (ERC-20 `approve`, then deposit). Always read the exact steps from `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` and execute every returned action in order; see [Transaction flows](/concepts/transaction-flows).
 
-`instant` means the deposit or redeem finishes in one step without waiting; it can still take two transactions (approve, then deposit). `complex` means the flow has a waiting period between steps, for example `request-redeem` → wait → `claim-redeem`, `start-redeem-cooldown` → wait → `redeem`, or `request-deposit` → wait → `claim-deposit`. In other words, `complex` is a queued or asynchronous flow. To know when a queued withdrawal can be claimed, poll the transaction context until `currentRedeemStep` is `claim-redeem`.
+`instant` means the deposit or redeem finishes in one step without waiting; it can still take two transactions (approve, then deposit). `complex` means the flow has a waiting period between steps, for example `request-redeem` → wait → `claim-redeem`, `start-redeem-cooldown` → wait → `claim-redeem`, or `request-deposit` → wait → `claim-deposit`. In other words, `complex` is a queued or asynchronous flow. To know when a queued withdrawal can be claimed, poll the transaction context until both `currentRedeemStep` is `claim-redeem` and a `pendingRequests.redeems[]` entry has `status === "ready"` (Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`).
 
 ## How coverage grows
 

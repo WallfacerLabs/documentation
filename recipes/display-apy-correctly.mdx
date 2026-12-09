@@ -30,7 +30,7 @@ T03 (`total` vs `base` vs `reward`, and `apyComposite`). See the [recipes overvi
 | `apy.<window>.total` | `base + reward`. Show this one. |
 | `<window>` | `1hour`, `1day`, `7day`, `30day`, `90day` on detailed-vault responses |
 | `rewards[].apy.<window>` | Per-token breakdown of `reward`. Already included in `reward`; don't add it again. |
-| `apyComposite` | Only on nested vaults. `intrinsicApy` = the underlying vault's yield; `totalApy` = this vault compounded with it. |
+| `apyComposite` | Only on nested vaults. `intrinsicApy` = the underlying vault's yield; `totalApy` compounds `base` with `intrinsicApy.base` and sums `reward`. |
 
 ## curl
 

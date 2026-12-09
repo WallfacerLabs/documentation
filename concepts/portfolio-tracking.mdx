@@ -16,7 +16,7 @@ This page shows how to read a wallet's DeFi vault activity with the `/v2/portfol
 | Lifetime returns in one vault | `GET /v2/portfolio/total-returns/{userAddress}/{network}/{vaultId}` | Asset info + `returnsNative` | 1 |
 | Deposit/withdrawal history in one vault | `GET /v2/portfolio/events/{userAddress}/{network}/{vaultId}` | `{asset, lpToken, data[], items}` | 3 |
 | Best single vault for the wallet | `GET /v2/portfolio/best-vault/{userAddress}` | `{requestedAddress, asset, vault}` | 2 |
-| Ranked vaults per held token | `GET /v2/portfolio/best-deposit-options/{userAddress}` | `{requestedAddress, userBalances[]}` | 1 + 2 per item |
+| Ranked vaults per held token | `GET /v2/portfolio/best-deposit-options/{userAddress}` | `{requestedAddress, userBalances[]}` | 1 + 2 per held asset (`userBalances.length`) |
 | Returns over a time window | `GET /beta/portfolio/partial-returns/{userAddress}/{network}/{vaultId}?fromTimestamp=<s>` | Beta | see [Credits](/plans/credits) |
 
 Portfolio endpoints are **not paginated**: there is no `page`, `nextPage` or `itemsOnPage`. Events return all items with a total in `items`.
@@ -29,7 +29,7 @@ Returns and events require `userEventsIndexed: true` on the vault (a field of th
 
 | Endpoint | Defaults that hide results |
 | - | - |
-| `positions/{userAddress}` | `minTvl=100000` (vault TVL in USD), `minUsdAssetValueThreshold=1`, `apyInterval=7day`, `allowVaultsWithWarnings=true` |
+| `positions/{userAddress}` | `minTvl=100000` (vault TVL in USD), `apyInterval=7day`, `allowVaultsWithWarnings=true` (`minUsdAssetValueThreshold` is declared in the spec with default `1`, but `/v2/portfolio/positions` never applies it) |
 | `idle-assets` | `minUsdAssetValueThreshold=0.5` |
 | `best-vault` | `onlyAppFeatured=true`, `allowVaultsWithWarnings=false`, `minTvl=100000`, `minUsdAssetValueThreshold=1`, `apyInterval=7day` |
 | `best-deposit-options` | Same as best-vault, plus `maxVaultsPerAsset=3` |

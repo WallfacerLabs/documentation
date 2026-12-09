@@ -26,7 +26,7 @@ This formula reproduces `score.vaultScore` exactly (to floating-point precision)
 | - | -: | - | - |
 | Protocol integrity | 45% | `score.protocolTvlScore` | How much TVL the protocol has secured and for how long (log-scaled, so a few huge protocols do not dominate). $500M held for two years scores higher than $500M held for a week. |
 | Pool diagnostics | 25% | `score.vaultTvlScore` | The same TVL-over-time measure applied to this specific vault or pool. Aave v3 USDT ($5B) and Aave v3 pyUSD ($12M) on mainnet score differently. |
-| Community adoption | 15% | `score.holderScore` | Number and distribution of holders; more unique holders means less concentration. |
+| Community adoption | 15% | `score.holderScore` | Number of unique holders (uses holder count only, not holder distribution). |
 | Underlying asset reliability | 15% | `score.assetScore` | Peg stability, ±2% onchain liquidity depth and CEX/DEX volume of the deposit asset. |
 | Flag penalty | subtracted | `score.totalScorePenalty` | Point deduction from active or decaying flags (see below). |
 | Network (deprecated) | 0% | `score.networkScore` | Returned for backwards compatibility only. It is not part of the score. |
@@ -35,7 +35,7 @@ This formula reproduces `score.vaultScore` exactly (to floating-point precision)
 
 `score.vaultScore` and each component range from 0 to 100. The API does not round them (for example `81.72160425089307`). Observed values on 2026-10-23: `score.vaultScore` from 27.5 to 99.1. Because the weights sum to 1 and the result is floored at 0, `score.vaultScore` is at most the maximum component value.
 
-The API always returns a score, including for young vaults. app.vaults.fyi shows "Not Rated" for vaults younger than 90 days or with no holder score; apply the same check if you filter on score.
+`score` is optional: single-vault responses for market-position vault IDs omit it. When present, the API returns a score even for young vaults; app.vaults.fyi shows "Not Rated" for vaults younger than 90 days or with no holder score, so apply the same check if you filter on score.
 
 Real response from `GET /v2/detailed-vaults/base/0xbeeff2490FEffa212faC2f6553682C219E6a8845` (2026-10-23, trimmed to `score`):
 
@@ -60,7 +60,7 @@ vaults.fyi attaches flags to vaults for incidents and risks (for example comprom
 
 - Flags reduce the score through `score.totalScorePenalty`: 25 points for a `warning` flag, 50 for a `critical` flag, 0 for `info`. Only the single largest penalty applies; penalties do not stack.
 - `score.penaltyComponents[]` lists the penalty that applies (the largest one): `type` (`flag`), `value` (points deducted now), `content`, `severity`, `endDate` (Unix seconds) and optional `resolution`.
-- While a flag is active the full penalty applies. After its `endDate` the penalty fades to zero over one year, so the score recovers gradually. A resolved flag carries no penalty.
+- While a flag is active the full penalty applies. After its `endDate` the penalty fades to zero over one year, so the score recovers gradually. A resolved flag's penalty is scaled by `1 − resolution_value`; it only reaches zero when the flag is fully resolved (`resolution_value = 1`).
 - `endDate` `4946619450` (year 2126) means the flag has no scheduled expiry.
 
 Observed on 2026-10-23: a `critical` flag (Swell, compromised hot keys) carried `score.totalScorePenalty` = 50.
@@ -95,7 +95,7 @@ r = requests.get(
 )
 r.raise_for_status()
 safe = [v for v in r.json()["data"]
-        if v["score"]["vaultScore"] >= MIN_SCORE   # client-side check for a strict threshold
+        if (v.get("score") or {}).get("vaultScore", 0) >= MIN_SCORE   # client-side check for a strict threshold
         and not v.get("flags") and not v.get("isCorrupted")]
 ```
 
@@ -108,7 +108,7 @@ url.search = new URLSearchParams({
 }).toString();
 const body = await (await fetch(url, { headers: { "x-api-key": process.env.VAULTSFYI_API_KEY! } })).json();
 const safe = body.data.filter((v: any) =>
-  v.score.vaultScore >= MIN_SCORE && !(v.flags?.length) && !v.isCorrupted);
+  (v.score?.vaultScore ?? 0) >= MIN_SCORE && !(v.flags?.length) && !v.isCorrupted);
 ```
 
 Choose the threshold for your users: consumer wallets typically use 70 or higher; tools for sophisticated users may go lower to include newer vaults.

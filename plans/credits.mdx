@@ -92,7 +92,7 @@ Every v2 operation, by exact spec path. Use `{vaultId}` exactly as returned by t
 | [`GET /v2/portfolio/positions/{userAddress}`](/api-reference/portfolio/list-portfolio-positions) | 5 | — |
 | [`GET /v2/portfolio/positions/{userAddress}/{network}/{vaultId}`](/api-reference/portfolio/get-portfolio-position) | 1 | — |
 | [`GET /v2/portfolio/idle-assets/{userAddress}`](/api-reference/portfolio/list-idle-assets) | 5 | — |
-| [`GET /v2/portfolio/best-deposit-options/{userAddress}`](/api-reference/portfolio/get-best-deposit-options) | 1 | 2 per vault returned |
+| [`GET /v2/portfolio/best-deposit-options/{userAddress}`](/api-reference/portfolio/get-best-deposit-options) | 1 | 2 per held asset (`userBalances.length`); no `perPage` (x402 is fixed 101 credits, `exact` only) |
 | [`GET /v2/portfolio/best-vault/{userAddress}`](/api-reference/portfolio/get-best-vault) | 2 | — |
 | [`GET /v2/portfolio/total-returns/{userAddress}/{network}/{vaultId}`](/api-reference/portfolio/get-total-returns) | 1 | — |
 | [`GET /v2/portfolio/events/{userAddress}/{network}/{vaultId}`](/api-reference/portfolio/list-position-events) | 3 | — |
@@ -121,8 +121,8 @@ Every v2 operation, by exact spec path. Use `{vaultId}` exactly as returned by t
 
 | Endpoint | Base credits per call | Plus, per returned item |
 | - | -: | - |
-| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 | 5 per market, priced for the full `perPage` |
-| [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 | 5 per market, priced for the full `perPage` |
+| [`GET /v2/borrow/markets/`](/api-reference/borrow-markets/list-borrow-markets) | 1 | 5 per market returned (`itemsOnPage`) |
+| [`GET /v2/borrow/markets/{network}`](/api-reference/borrow-markets/list-borrow-markets-by-network) | 1 | 5 per market returned (`itemsOnPage`) |
 | [`GET /v2/borrow/markets/{network}/{marketId}`](/api-reference/borrow-markets/get-borrow-market) | 6 | — |
 | [`GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-asset-nrt-data) | 1 | — |
 | [`GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-historical-data) | 3 | 3 per data point |
@@ -133,7 +133,7 @@ Every v2 operation, by exact spec path. Use `{vaultId}` exactly as returned by t
 | [`GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/get-borrow-market-transaction-context) | 3 | — |
 | [`GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}`](/api-reference/borrow-markets/create-borrow-market-transaction) | 5 | — |
 
-The two market lists are priced for the full `perPage` you request, not for the markets actually returned: the default `perPage=50` costs 1 + 5 × 50 = 251 credits, `perPage=10` costs 51 and `perPage=1` costs 6 (x402 quotes observed 2026-12-07). The old beta-prefixed borrow URLs still work and cost the same.
+For API keys, the two borrow market lists (like `/v2/detailed-vaults`) charge `1 + 5 × itemsOnPage` for the markets actually returned. Only the x402 quote — and x402 `exact` payments — price the full requested `perPage` (`perPage=50` default → 251 credits max, `perPage=10` → 51 max, `perPage=1` → 6 max); x402 `upto` settles on the markets returned. Borrow endpoints require a Pro API key (keyless x402 payments satisfy this check). The old beta-prefixed borrow URLs still work and cost the same.
 
 ### Health
 
@@ -141,7 +141,7 @@ The two market lists are priced for the full `perPage` you request, not for the 
 | - | -: | - |
 | [`GET /v2/health`](/api-reference/health/health-check) | Free (no API key needed, not rate limited) | — |
 
-The vault NRT endpoints (`/v2/nrt/*`) need an API key; they are not available over x402. The borrow endpoints, including borrow NRT, are payable over x402.
+Only vault NRT (`/v2/nrt/*`) and `/alpha/*` need an API key and return 401 without one; they are not available over x402. Every other priced `/v2/*` endpoint (including `/v2/borrow/*` and borrow NRT) and every `/beta/*` endpoint is payable over x402.
 
 The suffix endpoint costs 1 credit. It needs an API key with attribution enabled: without one it returns 400 and you are not charged. It returns an x402 challenge when called without a key, but a keyless call can't succeed, so don't buy it over x402. See [TVL attribution](/concepts/tvl-attribution).
 
@@ -221,7 +221,7 @@ Alpha endpoints are free during early access; pricing may be introduced later an
 
 ## Credits and x402 prices
 
-Requests sent **without** an API key to a v2 endpoint get an HTTP 402 [x402](/ai-agents/x402) challenge instead of using credits. On 2026-10-23, every 402 we captured priced the request at exactly **credits × $0.002**, expressed in `accepts[].amount` as USDC base units (6 decimals):
+Requests sent **without** an API key to a payable v2 or beta endpoint get an HTTP 402 [x402](/ai-agents/x402) challenge instead of using credits. The backend computes every x402 price directly as **credits × $0.002**, expressed in `accepts[].amount` as USDC base units (6 decimals):
 
 | Request (no key) | `accepts[].amount` | = USD | Credits on this page |
 | - | -: | -: | -: |
@@ -239,13 +239,13 @@ Requests sent **without** an API key to a v2 endpoint get an HTTP 402 [x402](/ai
 | `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (maximum with `upto`) | $0.004 | 1 + 1 × 1 = 2 |
 | `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (maximum with `upto`) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined as the credit cost × $0.002 (2000 USDC base units per credit), with endpoints that charge per returned item (detailed vaults, best deposit options, historical, borrow market lists, the beta lists) priced for the full `perPage` you request; flat-priced endpoints such as `/v2/vaults` don't change with `perPage`. Per-item endpoints (lists, historical, borrow market lists, advanced analytics) offer both `exact` (pay the full quote) and `upto` (settle only for what is returned) as of 2026-12-07; flat-priced endpoints offer `exact`. x402 is available on `/v2/*` data endpoints (including `/v2/borrow/*`) and `POST /beta/advanced-analytics`; vault NRT (`/v2/nrt/*`), other beta and alpha endpoints need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined in code as the credit cost × $0.002 (2000 USDC base units per credit). On per-item list and historical endpoints (`/v2/detailed-vaults`, `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists, borrow historical, `POST /beta/advanced-analytics`, `/beta/amm/deep/detailed-vaults`, `/beta/fixed-term/`), the x402 quote uses the full `perPage` you request as the maximum: pay with `exact` and you pay the full quote; pay with `upto` (listed first in `accepts[]`) and you settle only for items actually returned. Flat-priced `/v2/vaults` and `/v2/assets` also offer `upto` alongside `exact` (and don't change with `perPage`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and quotes a fixed 101 credits (`202000`, $0.202), `exact` only (no `upto`); `/beta/svm/detailed-vaults` is also `exact` only (no `upto`). Every `/v2/*` (except `/v2/nrt/*`) and every `/beta/*` endpoint is payable over x402; only `/v2/nrt/*` and `/alpha/*` need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 
 ## When credits run out
 
-Before each priced request the API checks the key's credit balance. When it has reached zero, the request returns HTTP **403** with `{"error":"Forbidden","message":"This API key has exhausted its available credits. To resume service, please visit https://portal.vaults.fyi/signup to top-up your credits"}`. Don't retry a 403; top up or upgrade. Free endpoints (health, alpha) are not affected. See [Errors](/api-reference/errors#403-credits-exhausted).
+Before each priced request the API checks the key's credit balance (Enterprise-plan keys skip this check). When it has reached zero, the request returns HTTP **403** with `{"error":"Forbidden","message":"This API key has exhausted its available credits. To resume service, please visit https://portal.vaults.fyi/signup to top-up your credits"}`. Don't retry a 403; top up or upgrade. Free endpoints (health, alpha) are not affected. See [Errors](/api-reference/errors#403-credits-exhausted).
 
 Pay-as-you-go keys have no spending cap: usage is billed per credit with no upper limit, so set your own budget alerts or call limits if you need one.
 

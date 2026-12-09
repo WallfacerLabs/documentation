@@ -16,7 +16,7 @@ T01 (top USDC vaults on Base by 7-day APY, TVL > $10M) and T10 (only established
 
 - An API key from [portal.vaults.fyi](https://portal.vaults.fyi/signup), exported as `VAULTSFYI_API_KEY`.
 - curl and jq, Python 3.9+ with `requests`, or Node.js 18+ (TypeScript run with `tsx`).
-- For the SDK variants: `@vaultsfyi/sdk@2.3.14` or `vaultsfyi==1.3.0` (see [SDK quickstart](/sdk/quickstart)).
+- For the SDK variants: `@vaultsfyi/sdk@2.3.16` or `vaultsfyi==1.3.0` (see [SDK quickstart](/sdk/quickstart)).
 
 ## Credit cost
 
@@ -222,10 +222,10 @@ The score threshold is a product decision; 70 is an example, not a vaults.fyi re
 
 The SDKs send array parameters as repeated keys and return the same envelope `{ itemsOnPage, nextPage?, data, errors }`; the result is **not** an array.
 
-TypeScript, `@vaultsfyi/sdk` 2.3.14:
+TypeScript, `@vaultsfyi/sdk` 2.3.16:
 
 ```typescript
-// Same query with the published TypeScript SDK (@vaultsfyi/sdk 2.3.14).
+// Same query with the published TypeScript SDK (@vaultsfyi/sdk 2.3.16).
 // getAllVaults wraps GET /v2/detailed-vaults; arrays are sent as repeated keys.
 import { VaultsSdk } from '@vaultsfyi/sdk';
 

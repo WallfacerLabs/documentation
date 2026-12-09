@@ -10,7 +10,7 @@ This page explains how to attribute vault deposits and withdrawals to your walle
 
 | You build transactions with | What to do |
 | - | - |
-| The vaults.fyi Transactions API (`GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}`, rewards claim) | Nothing. Returned vault-call `actions[].tx.data`, when present, already ends with the suffix (approve calls are not suffixed). Native value-only deposits can omit `data` and have no calldata suffix. **Do not append it again.** |
+| The vaults.fyi Transactions API (`GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}`, rewards claim) | Nothing, as long as your API key has `tx_suffix` configured. Returned vault-call `actions[].tx.data`, when present, ends with your 24-byte attribution suffix (otherwise a 16-byte stamp that the indexer cannot attribute is appended; keyless x402 calls are never attributed; approve calls are not suffixed). Native value-only deposits can omit `data` and have no calldata suffix. **Do not append it again.** |
 | Your own transaction builder | Fetch the suffix from `GET /v2/transactions/suffix/{userAddress}/{vaultId}` and append it to `data` of every vault transaction you want attributed. |
 
 Example: the vaults.fyi deposit payload for user `0xd8dA...6045` and vault `0xbeeff...8845` on 2026-10-23 ended with `232c5f404de80be3c7ef2001de2d09ce535a2a0fffc69deb`, exactly the value the suffix endpoint returned for the same pair.

@@ -1,12 +1,12 @@
 ---
 title: "SDK reference: every @vaultsfyi/sdk and vaultsfyi method with its REST endpoint"
 sidebarTitle: "SDK Reference"
-description: "Every method of @vaultsfyi/sdk 2.3.14 (TypeScript) and vaultsfyi 1.3.0 (Python), mapped to its v2 REST endpoint, parameters, credit cost and live return shape, plus tested examples, error classes and retry behaviour."
+description: "Every method of @vaultsfyi/sdk 2.3.16 (TypeScript) and vaultsfyi 1.3.0 (Python), mapped to its v2 REST endpoint, parameters, credit cost and live return shape, plus tested examples, error classes and retry behaviour."
 ---
 
 This page lists every public method of the two official vaults.fyi SDKs, the REST endpoint each one wraps, its parameters, its credit cost and the shape it returned when called live. Use it to pick a method, to translate between SDK and REST, and to handle SDK errors correctly. For a first working script, see the [SDK quickstart](/sdk/quickstart).
 
-Generated from the published packages **`@vaultsfyi/sdk` 2.3.14** and **`vaultsfyi` 1.3.0**. Every TypeScript method (35) and every Python method (29, including one deprecated alias) was called once against the live API on 2026-10-23, read-only. Both SDKs send the key in the `x-api-key` header to `https://api.vaults.fyi`, and return the API's JSON unchanged: APY values are decimal fractions, amounts are base-unit strings, timestamps are Unix seconds.
+Generated from the published packages **`@vaultsfyi/sdk` 2.3.16** (46 methods, covering all 46 v2 operations including the 11 `/v2/borrow/*` endpoints) and **`vaultsfyi` 1.3.0** (29 methods, including one deprecated alias). Both SDKs send the key in the `x-api-key` header to `https://api.vaults.fyi`, and return the API's JSON unchanged: APY values are decimal fractions, amounts are base-unit strings, timestamps are Unix seconds.
 
 ## Constructors
 
@@ -71,7 +71,7 @@ week_ago = now - 7 * 86400
 | `GET /v2/portfolio/best-vault/{userAddress}` | `getBestVault` | `get_best_vault` | `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `allowCorrupted`, `allowVaultsWithWarnings`, `allowedNetworks`, `disallowedNetworks`, `apyInterval`, `minApy`, `maxApy`, `maxTvl`, `tags`, `curators`, `minUsdAssetValueThreshold` | 2 | `{requestedAddress, asset, vault}` |
 | `GET /v2/portfolio/positions/{userAddress}` | `getPositions` | `get_positions` | `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `allowCorrupted`, `allowVaultsWithWarnings`, `allowedNetworks`, `disallowedNetworks`, `maxTvl`, `maxApy`, `minApy`, `tags`, `curators`, `sortOrder`, `sortBy`, `apyInterval`, `minUsdAssetValueThreshold` | 5 | `{data, errors}` |
 | `GET /v2/portfolio/positions/{userAddress}/{network}/{vaultId}` | `getPosition` | `get_position` | `apyInterval` | 1 | `{vaultId, address, network, asset, name, protocol}` |
-| `GET /v2/portfolio/best-deposit-options/{userAddress}` | `getDepositOptions` | `get_deposit_options` | `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `allowCorrupted`, `allowVaultsWithWarnings`, `allowedNetworks`, `disallowedNetworks`, `apyInterval`, `minApy`, `maxApy`, `maxTvl`, `tags`, `curators`, `minUsdAssetValueThreshold`, `alwaysReturnAssets`, `maxVaultsPerAsset` | 1 + 2 per vault returned | `{requestedAddress, userBalances}` |
+| `GET /v2/portfolio/best-deposit-options/{userAddress}` | `getDepositOptions` | `get_deposit_options` | `allowedAssets`, `disallowedAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `minVaultScore`, `onlyTransactional`, `onlyAppFeatured`, `allowCorrupted`, `allowVaultsWithWarnings`, `allowedNetworks`, `disallowedNetworks`, `apyInterval`, `minApy`, `maxApy`, `maxTvl`, `tags`, `curators`, `minUsdAssetValueThreshold`, `alwaysReturnAssets`, `maxVaultsPerAsset` | 1 + 2 per held asset (`userBalances.length`) | `{requestedAddress, userBalances}` |
 | `GET /v2/portfolio/idle-assets/{userAddress}` | `getIdleAssets` | `get_idle_assets` | `allowedAssets`, `disallowedAssets`, `minUsdAssetValueThreshold`, `sortBy`, `sortDirection`, `allowedNetworks`, `disallowedNetworks` | 5 | `{data, errors}` |
 | `GET /v2/portfolio/total-returns/{userAddress}/{network}/{vaultId}` | `getUserVaultTotalReturns` | `get_vault_total_returns` | — | 1 | `{address, assetCaip, name, symbol, decimals, assetLogo}` |
 | `GET /v2/portfolio/events/{userAddress}/{network}/{vaultId}` | `getUserVaultEvents` | `get_vault_holder_events` | — | 3 | `{asset, lpToken, data, items}` |
@@ -87,10 +87,21 @@ week_ago = now - 7 * 86400
 | `GET /v2/nrt/vault/{network}/{vaultId}/totalSupply` | `getVaultNrtTotalSupply` | — | — | 1 | `{totalSupply}` |
 | `GET /v2/nrt/vault/{network}/{vaultId}/totalAssets` | `getVaultNrtTotalAssets` | — | — | 1 | `{totalAssets}` |
 | `GET /v2/nrt/vault/{network}/{vaultId}/underlyingAssetPrice` | `getVaultNrtUnderlyingAssetPrice` | — | — | 1 | `{underlyingAssetPrice}` |
+| `GET /v2/borrow/markets/` | `getBorrowMarkets` | — | `page`, `perPage`, `allowedNetworks`, `disallowedNetworks`, `allowedCollateralAssets`, `disallowedCollateralAssets`, `allowedBorrowAssets`, `disallowedBorrowAssets`, `allowedProtocols`, `disallowedProtocols`, `minTvl`, `maxTvl` | 1 + 5 per market returned (`itemsOnPage`) | `{itemsOnPage, nextPage?, data, errors}` |
+| `GET /v2/borrow/markets/{network}` | `getBorrowMarketsByNetwork` | — | same list filters as `/v2/borrow/markets/` | 1 + 5 per market returned (`itemsOnPage`) | `{itemsOnPage, nextPage?, data, errors}` |
+| `GET /v2/borrow/markets/{network}/{marketId}` | `getBorrowMarket` | — | — | 6 | `{marketId, name, network, protocol, assetsData}` |
+| `GET /v2/borrow/markets/historical/{network}/{marketId}/{marketAssetId}` | `getBorrowMarketHistoricalData` | — | `page`, `perPage`, `granularity`, `fromTimestamp`, `toTimestamp` | 3 + 3 per data point | `{itemsOnPage, nextPage?, data}` |
+| `GET /v2/borrow/markets/nrt/{network}/{marketId}/{marketAssetId}` | `getBorrowMarketNrt` | — | — | 1 | live market-asset state |
+| `GET /v2/borrow/markets/transactions/context/{userAddress}/{network}/{marketId}/{marketAssetId}` | `getBorrowMarketTransactionContext` | — | — | 3 | `{currentSupplyStep, supplySteps, ...}` |
+| `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` | `getBorrowMarketActions` | — | `amount`, `all` | 5 | `{currentActionIndex, actions}` |
+| `GET /v2/borrow/portfolio/positions/{userAddress}` | `getBorrowPositions` | — | `allowedNetworks`, `disallowedNetworks`, `allowedAssets`, `disallowedAssets`, `minUsdAssetValueThreshold`, `sortBy`, `sortOrder` | 6 | `{data, errors}` |
+| `GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}` | `getBorrowMarketPosition` | — | — | 6 | market position object |
+| `GET /v2/borrow/portfolio/positions/{userAddress}/{network}/{marketId}/{marketAssetId}` | `getBorrowMarketAssetPosition` | — | — | 1 | market-asset position object |
+| `GET /v2/borrow/portfolio/events/{userAddress}/{network}/{marketId}/{marketAssetId}` | `getUserBorrowMarketEvents` | — | `page`, `perPage` | 3 | `{itemsOnPage, nextPage?, data}` |
 
-Python deprecated aliases: `get_all_vaults` (calls `get_detailed_vaults`). TypeScript methods: 35; Python methods with a REST path: 28; v2 operations covered: 35 (the live v2 spec has 46; the other 11 are borrow-market endpoints added in Week 47).
+Python deprecated aliases: `get_all_vaults` (calls `get_detailed_vaults`). TypeScript `@vaultsfyi/sdk` 2.3.16 has **46** methods covering all 46 v2 operations (including the 11 `/v2/borrow/*` endpoints). Python `vaultsfyi` 1.3.0 has 28 methods with a REST path (no `/v2/protocols`, `/v2/transactions/suffix`, `/v2/nrt/*` or `/v2/borrow/*` methods).
 
-Python has no method for `GET /v2/protocols`, the suffix endpoint or the five NRT endpoints; call them over REST (see [TVL attribution suffix](/recipes/tvl-attribution-suffix) and [near-real-time share price](/recipes/near-real-time-share-price)). Neither SDK covers the Beta or Alpha APIs. Credits are from [credits](/plans/credits); "not listed" means the credits table gives no cost.
+Python has no method for `GET /v2/protocols`, the suffix endpoint, the five NRT endpoints or the 11 borrow-market endpoints; call them over REST (see [TVL attribution suffix](/recipes/tvl-attribution-suffix), [near-real-time share price](/recipes/near-real-time-share-price) and [Borrowing](/concepts/borrowing)). Neither SDK covers the Beta or Alpha APIs. Credits are from [credits](/plans/credits).
 
 ## Python signatures
 
@@ -130,7 +141,7 @@ From `vaultsfyi/client.py` 1.3.0. `vault_address` is the REST **`vaultId`** (usu
 
 ## TypeScript path keys
 
-From `@vaultsfyi/sdk` 2.3.14 `dist/client.mjs`. Path values are read from these exact keys; a wrong key (for example `vaultAddress`) puts `undefined` in the URL.
+From `@vaultsfyi/sdk` 2.3.16 `dist/client.mjs`. Path values are read from these exact keys; a wrong key (for example `vaultAddress`) puts `undefined` in the URL.
 
 | TypeScript method | `path` keys | Pass `query` |
 | - | - | - |
@@ -169,6 +180,17 @@ From `@vaultsfyi/sdk` 2.3.14 `dist/client.mjs`. Path values are read from these 
 | `getVaultNrtTotalSupply` | `network`, `vaultId` | no |
 | `getVaultNrtTotalAssets` | `network`, `vaultId` | no |
 | `getVaultNrtUnderlyingAssetPrice` | `network`, `vaultId` | no |
+| `getBorrowMarkets` | — | yes |
+| `getBorrowMarketsByNetwork` | `network` | yes |
+| `getBorrowMarket` | `network`, `marketId` | no |
+| `getBorrowMarketHistoricalData` | `network`, `marketId`, `marketAssetId` | yes |
+| `getBorrowMarketNrt` | `network`, `marketId`, `marketAssetId` | no |
+| `getBorrowMarketTransactionContext` | `userAddress`, `network`, `marketId`, `marketAssetId` | no |
+| `getBorrowMarketActions` | `action`, `userAddress`, `network`, `marketId`, `marketAssetId` | yes |
+| `getBorrowPositions` | `userAddress` | yes |
+| `getBorrowMarketPosition` | `userAddress`, `network`, `marketId` | no |
+| `getBorrowMarketAssetPosition` | `userAddress`, `network`, `marketId`, `marketAssetId` | no |
+| `getUserBorrowMarketEvents` | `userAddress`, `network`, `marketId`, `marketAssetId` | yes |
 
 ## Discovery: `getAllVaults` / `get_detailed_vaults`
 
@@ -436,11 +458,11 @@ claims = client.get_rewards_claim(USER, claim_ids=claim_ids) if claim_ids else {
 
 The two SDKs behave differently. Verified with a local stub server returning each status (no API calls) and with a live 400:
 
-| HTTP status | Python `vaultsfyi` 1.3.0 (`max_retries=3`) | TypeScript `@vaultsfyi/sdk` 2.3.14 |
+| HTTP status | Python `vaultsfyi` 1.3.0 (`max_retries=3`) | TypeScript `@vaultsfyi/sdk` 2.3.16 |
 | - | - | - |
-| 400 (validation) | `HttpResponseError`, `status_code=400`, 1 request | `Error` subclass (`HttpResponseError`, not exported), only `message`, 1 request |
-| 401 (invalid key) | `AuthenticationError`, 1 request | same plain error, no status |
-| 402 (no key) | `HttpResponseError`, `status_code=402`, 1 request | same plain error, no status |
+| 400 (validation) | `HttpResponseError`, `status_code=400`, 1 request | `Error` subclass (`HttpResponseError`, not exported), `message` from `body.message`, 1 request |
+| 401 (invalid / non-Pro key, or no key on NRT/alpha) | `AuthenticationError`, 1 request | same plain error, no status |
+| 402 (no key) | `HttpResponseError`, `status_code=402`, 1 request | same plain error, no status, and **`err.message === ""`** (the 402 JSON body has `error`, not `message`) |
 | 403 (credits exhausted) | `ForbiddenError`, 1 request | same plain error, no status |
 | 404 | `HttpResponseError`, `status_code=404` | same plain error, no status |
 | 429, 500, 503 | `NetworkError` after 4 requests (about 6 s) | plain error after 1 request: **no retries** |
@@ -491,13 +513,14 @@ What to do:
 
 Exception classes exported by `vaultsfyi` 1.3.0: `VaultsFyiError` (base), `HttpResponseError` (`status_code`, `response_data`), `AuthenticationError`, `ForbiddenError`, `RateLimitError`, `NetworkError`.
 
-## SDK coverage and error handling (2.3.14 / 1.3.0)
+## SDK coverage and error handling (2.3.16 / 1.3.0)
 
-- Python: no methods for `/v2/protocols`, `/v2/transactions/suffix/...` or `/v2/nrt/...`.
+- TypeScript `@vaultsfyi/sdk` 2.3.16 covers all 46 v2 operations, including the 11 `/v2/borrow/*` methods.
+- Python `vaultsfyi` 1.3.0 has no methods for `/v2/protocols`, `/v2/transactions/suffix/...`, `/v2/nrt/...` or `/v2/borrow/...`.
 - Python names the vault argument `vault_address`; REST and TypeScript use `vaultId`.
-- TypeScript errors carry no status code; no retries.
-- TypeScript x402 mode uses an x402 v1 client; the API uses x402 v2.
-- Neither SDK version documented here (TypeScript 2.3.14, Python 1.3.0) covers borrow markets, Beta (Solana, Pendle) or Alpha endpoints. `@vaultsfyi/sdk` 2.3.16 adds borrow-market methods (for example `getBorrowMarkets`, `getBorrowMarketPosition`, `getBorrowMarketActions`) that call `/v2/borrow/*`; Python `vaultsfyi` 1.3.0 has none.
+- TypeScript errors carry no status code (`err.message` is `""` on HTTP 402) and perform no retries.
+- TypeScript x402 mode uses an x402 v1 client (`x402-fetch`); the API uses x402 v2.
+- Neither SDK covers Beta (Solana, Pendle, Deep, Advanced Analytics) or Alpha endpoints.
 
 Report SDK issues to the maintainers; see the package pages on npm and PyPI.
 

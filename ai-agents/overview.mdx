@@ -10,7 +10,7 @@ Facts every surface depends on:
 
 - **REST API:** base URL `https://api.vaults.fyi`, paths start with `/v2`, `/beta` or `/alpha`. Send the key as **`x-api-key: <key>`**. Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup).
 - **MCP server:** `https://mcp.vaults.fyi/mcp`. It takes the same key, but as **`Authorization: Bearer <key>`**. A Bearer header sent to the REST API is ignored, so the request counts as keyless.
-- **No key on a v2 REST endpoint** returns **HTTP 402** with an x402 payment challenge, not 401. Pay per request ([x402](/ai-agents/x402)) or add `x-api-key`.
+- **No key on a payable v2 or beta REST endpoint** returns **HTTP 402** with an x402 payment challenge, not 401. Pay per request ([x402](/ai-agents/x402)) or add `x-api-key`. Only `/v2/nrt/*` and `/alpha/*` return 401 without a key.
 - **Transactions are unsigned.** vaults.fyi returns calldata. It never signs, never broadcasts, never checks the wallet balance and does not simulate. Your agent verifies each transaction, a human confirms it, and the user's wallet signs it.
 
 ## What an agent can do
@@ -26,7 +26,7 @@ Facts every surface depends on:
 | Deposit or withdraw | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, then `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | `transaction_context`, then `build_vault_tx` | `userAddress` comes **before** `network`. Amounts are base-unit integer strings (`1000000` = 1 USDC). |
 | Queued (async) withdrawals | same two endpoints with `action` `request-redeem`, later `claim-redeem` | same tools | Read `currentRedeemStep` and `pendingRequests` from the context to know the next action. The API does not abstract the waiting. |
 | Claim Merkl rewards | `GET /v2/transactions/rewards/context/{userAddress}`, then `GET /v2/transactions/rewards/claim/{userAddress}?claimIds=<id>&claimIds=<id>` | `rewards`, then `build_claim_rewards` (one call per network) | Take `claimId` values from `claimable.<network>[]`. |
-| Solana vaults | `/beta/svm/*` (Beta) | none | Not on MCP and not on x402. |
+| Solana vaults | `/beta/svm/*` (Beta) | none | Not on MCP; available with a Pro API key or over x402. |
 
 What vaults.fyi does **not** do for the agent:
 
@@ -41,7 +41,7 @@ What vaults.fyi does **not** do for the agent:
 | **REST API** | You write code (backend, script, agent tool) and want every endpoint, including Beta and Alpha | `x-api-key: <key>` | [API overview](/api-reference/overview), [Conventions](/api-reference/conventions), OpenAPI: `https://api.vaults.fyi/v2/documentation/json` (also `/beta/documentation/json`, `/alpha/documentation/json`) |
 | **SDK** | You write TypeScript or Python and want typed wrappers over the REST API | API key | `npm install @vaultsfyi/sdk`, `pip install vaultsfyi`. See [SDK quickstart](/sdk/quickstart) |
 | **API MCP server** | An MCP client (Claude Code, Claude Desktop, Cursor) should query live data or build unsigned transactions in conversation | `Authorization: Bearer <key>` | `https://mcp.vaults.fyi/mcp`. See [MCP server](/ai-agents/mcp-server) |
-| **x402 pay-per-request** | An autonomous agent has a Base wallet with USDC and no API key | None. It pays USDC on Base per request | Any v2 REST endpoint without `x-api-key`. See [x402](/ai-agents/x402) |
+| **x402 pay-per-request** | An autonomous agent has a Base wallet with USDC and no API key | None. It pays USDC on Base per request | Any payable v2 or beta REST endpoint without `x-api-key` (all v2 except `/v2/nrt/*`, plus all `/beta/*`). See [x402](/ai-agents/x402) |
 | **Docs MCP** | An MCP client should search and read these docs and the OpenAPI specs | None | `https://docs.vaults.fyi/mcp` (tools `search_vaults_fyi`, `query_docs_filesystem_vaults_fyi`) |
 | **llms.txt / Markdown pages** | An LLM should read the docs directly | None | `https://docs.vaults.fyi/llms.txt` (index), `https://docs.vaults.fyi/llms-full.txt` (everything). Every page is also available as Markdown at `<page URL>.md` |
 
@@ -50,7 +50,7 @@ How to choose:
 - **The agent writes integration code** → REST API (or SDK) for the code, plus the Docs MCP or `llms.txt` to read docs. Copy endpoint paths from the OpenAPI spec, not from memory.
 - **The agent answers questions or prepares transactions in chat** → API MCP server. Its tools return JSON inside `result.content[0].text`; parse it.
 - **The agent has no API key and pays its own way** → x402 on the REST API. MCP needs a key and has no x402 option.
-- **You need Solana, Beta or Alpha endpoints** → REST API with a key. Beta, Alpha and NRT (`/v2/nrt/*`) endpoints need an API key: they are not offered over x402. The MCP server has no tools for them.
+- **You need Solana, Beta or Alpha endpoints** → REST API. Beta endpoints (including Solana `/beta/svm/*`) require a Pro API key or keyless x402 payment; Alpha and vault NRT (`/v2/nrt/*`) endpoints require an API key (Alpha needs a Pro key) and are not offered over x402. The MCP server has no tools for them.
 
 ### The two `llms.txt` files
 

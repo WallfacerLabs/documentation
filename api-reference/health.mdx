@@ -14,7 +14,7 @@ This section has one endpoint: a public liveness check for uptime monitoring. Un
 
 ## Things to know
 
-- `GET /v2/health` returns 200 with or without a key, and with an invalid key. It doesn't tell you whether your key works. To check a key, call `GET /v2/networks` (1 credit): 200 means the key is valid, 401 means it is invalid, and 402 means no key was sent.
+- `GET /v2/health` returns 200 with or without a key, and with an invalid key. It doesn't tell you whether your key works. To check a key, call `GET /v2/networks` (1 credit): 200 means the key is valid, 401 means it is invalid, and 402 means no key was sent. (Note that on Pro-gated endpoints — historical, benchmarks, portfolio, transactions, borrow, beta and alpha — a valid key without Pro also returns 401.)
 - It is free and exempt from rate limiting, so the response carries no `x-ratelimit-*` headers.
 - Only `GET` is supported. `POST /v2/health` returns a route 404, not 405.
 

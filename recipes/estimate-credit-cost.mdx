@@ -29,7 +29,7 @@ T14 (monthly credit cost of an hourly dashboard). See the [recipes overview](/re
 | `GET /v2/historical/{network}/{vaultId}/apy` | 1 | 1 per point |
 | `GET /v2/benchmarks/{network}` | 3 | — |
 | `GET /v2/portfolio/positions/{userAddress}` | 5 | — |
-| `GET /v2/portfolio/best-deposit-options/{userAddress}` | 1 | 2 per vault |
+| `GET /v2/portfolio/best-deposit-options/{userAddress}` | 1 | 2 per held asset (`userBalances.length`; no `perPage`) |
 | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | 3 | — |
 | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | 5 | — |
 
@@ -155,7 +155,7 @@ smallest plan that fits: Growth
 
 - **Forgetting the base cost.** 200 vaults cost 601, not 600.
 - **Using v1 costs** (4 per vault). v2 detailed vaults cost 3 per vault.
-- **Mixing x402 prices and credits.** x402 prices are dollars per request; on 2026-10-23 they matched credits × $0.002, but this is not documented as a rule.
+- **Mixing x402 quotes and API-key charges.** x402 prices are defined in code as `credits × $0.002` (`2000` USDC base units per credit). On per-item list endpoints, API keys pay per returned item (`itemsOnPage`), whereas x402 quotes the full `perPage` (use `upto` to settle on returned items; `best-deposit-options` is a fixed 101-credit `exact` quote).
 - **Over-polling.** Indexed data refreshes about hourly; polling more often mostly re-buys the same data.
 - **Large historical windows at `granularity=1hour`.** 30 days hourly on the combined endpoint is 2,163 credits; use `1day` and the single-series endpoints.
 

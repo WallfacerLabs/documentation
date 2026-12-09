@@ -6,7 +6,7 @@ description: "Index of the v2 historical endpoints (oldest-first time series, Un
 
 This section lists the v2 endpoints that return time series for one vault (APY, TVL, share price) or one asset (USD price). Use them for charts, backtests and realised-return calculations. For the current value, use [Detailed vaults](/api-reference/detailed-vaults) instead; it is cheaper.
 
-All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Without a key, v2 endpoints return 402 (an [x402](/ai-agents/x402) payment challenge); beta, alpha and NRT endpoints need an API key. APY values are decimal fractions net of fees (`0.0315` = 3.15%); token amounts are integer strings in base units; timestamps are Unix seconds. See [Conventions](/api-reference/conventions).
+All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Historical endpoints require a Pro API key, or keyless payment via [x402](/ai-agents/x402) (without a key, payable v2 and beta endpoints return 402; only `/v2/nrt/*` and `/alpha/*` require an API key). APY values are decimal fractions net of fees (`0.0315` = 3.15%); token amounts are integer strings in base units; timestamps are Unix seconds. See [Conventions](/api-reference/conventions).
 
 ## Endpoints
 

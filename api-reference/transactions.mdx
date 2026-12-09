@@ -6,7 +6,7 @@ description: "Index of the v2 transaction endpoints: context first, then unsigne
 
 This section lists the v2 endpoints that build **unsigned** EVM transactions for vault actions and reward claims. The API returns calldata only. It never signs, broadcasts, simulates or checks balances. Your app or agent must verify each payload and have the user sign it.
 
-All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Without a key, v2 endpoints return 402 (an [x402](/ai-agents/x402) payment challenge); beta, alpha and NRT endpoints need an API key. Amounts are integer strings in the asset's base units: 1 USDC (6 decimals) is `amount=1000000`, and `amount=1.5` returns 400.
+All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSFYI_API_KEY`. Transaction endpoints require a Pro API key, or keyless payment via [x402](/ai-agents/x402) (without a key, payable v2 and beta endpoints return 402; only `/v2/nrt/*` and `/alpha/*` require an API key). Amounts are integer strings in the asset's base units: 1 USDC (6 decimals) is `amount=1000000`, and `amount=1.5` returns 400.
 
 ## Endpoints
 
@@ -32,7 +32,8 @@ Things to know:
 - `tx.value` is omitted on ERC-20 flows. Treat a missing `value` as `0`.
 - `simulate` is deprecated and ignored. No `simulation` object is returned. Simulate client-side (for example with `eth_call`) if you need guarantees.
 - There is no balance check: a deposit larger than the wallet balance still returns a payload. Compare with the context's balance first.
-- Every payload's `data` already ends with your attribution suffix. Call the suffix endpoint only if you build calldata yourself. See [TVL attribution](/concepts/tvl-attribution).
+- When your API key has `tx_suffix` configured, each payload's `data` already ends with your 24-byte attribution suffix; otherwise a 16-byte unattributed stamp is appended, and keyless x402 calls are never attributed. Call the suffix endpoint only if you build calldata yourself. See [TVL attribution](/concepts/tvl-attribution).
+- A sanctioned `userAddress` returns HTTP **400** (`"Provided user address is sanctioned."`) on both vault and borrow transaction routes.
 - Rewards are two calls: get `claimId`s from the rewards context, then pass them as repeated `claimIds` keys to the claim endpoint.
 
 ## Example

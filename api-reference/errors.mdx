@@ -23,12 +23,12 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 | 200 + `errors` | Unknown filter value (network, asset or protocol) in a list query | [Soft error](#soft-errors-200-with-an-errors-object) | No, fix the filter |
 | 400 | Invalid path, query or body (validation) | [Validation](#400-validation-errors) | No |
 | 400 | v2 resource not found, asset not investable in the vault, network not supported for the operation | [Plain 400](#400-business-rule-and-not-found-errors) | No |
-| 401 | Key sent but invalid | [401](#401-invalid-api-key) | No |
-| 402 | No `x-api-key` on a v2 endpoint (except `/v2/health` and `/v2/nrt/*`) | [x402 challenge](#402-payment-required-no-api-key) | No, add the key or pay |
-| 403 | Credits exhausted: the key's credit balance has reached zero | [403](#403-credits-exhausted) | No, top up |
-| 404 | Unknown route or wrong HTTP method; borrow market or beta resource not found | [404](#404-not-found) | No |
+| 401 | Invalid key, key without Pro on a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*` | [401](#401-invalid-api-key) | No |
+| 402 | No `x-api-key` on a payable v2 or beta endpoint (all priced `/v2/*` except `/v2/nrt/*`, plus all `/beta/*`) | [x402 challenge](#402-payment-required-no-api-key) | No, add the key or pay |
+| 403 | Credits exhausted: the key's credit balance has reached zero (Enterprise keys skip this check) | [403](#403-credits-exhausted) | No, top up |
+| 404 | Unknown route or wrong HTTP method; NRT vault, borrow market or beta resource not found | [404](#404-not-found) | No |
 | 408 | Server timeout on portfolio positions, events and returns (body `{message, errorId?}`; not observed live) | — | Yes, later, with backoff |
-| 422 | Listed in the spec, but request validation errors are returned as 400, not 422 | — | No |
+| 422 | Alpha intent `getQuote` (`POST /alpha/transactions/intent/getQuote`) can return 422; request validation errors on other endpoints return 400 | — | No |
 | 429 | Rate limit exceeded | [429](#429-rate-limit-exceeded) | Yes, after `Retry-After` |
 | 500 | Server error (see [500](#500-server-error)) | `{error, message}` | No, except once for transient faults |
 | 503 | Service or upstream unavailable | `{statusCode, error, message}` | Yes, with backoff |
@@ -81,12 +81,13 @@ Other 400s carry a plain sentence in `message`.
 
 - **v2 returns 400, not 404, for a vault that does not exist** or is on a different network. The spec documents 404. Treat "400 + message ending in `not found`" as not-found.
 - A deposit with an asset the vault doesn't accept returns 400 "Asset DAI is not investable in Steakhouse High Yield USDC Edition vault". Use the vault's `asset.address`.
+- A sanctioned `userAddress` on `/v2/transactions/*` or `/v2/borrow/markets/transactions/*` returns 400 `"Provided user address is sanctioned."`
 - Alpha CCTP with `dstNetwork=gnosis` returns 400 "Network gnosis is not supported for CCTP".
 - Alpha intent quote with a non-vault output returns 400 "Only deposits are supported currently. Output position must be a vault."
 
 ## 401: invalid API key
 
-A key that is sent but not recognised returns 401. The message says a key is *required*, so branch on the status code, not the message. `GET /v2/networks` with an invalid key (complete):
+HTTP 401 is returned in three cases: (1) an `x-api-key` was sent but is not recognised, (2) a valid key without Pro called a Pro-gated endpoint (v2 historical, benchmarks, historical-benchmarks, portfolio, transactions, borrow, `/beta/*`, or `/alpha/*`), or (3) no key was sent to an API-key-only endpoint (`/v2/nrt/*` or `/alpha/*`). The message always says a key is *required*, so branch on the status code, not the message. `GET /v2/networks` with an invalid key (complete):
 
 ```json
 {
@@ -95,11 +96,11 @@ A key that is sent but not recognised returns 401. The message says a key is *re
 }
 ```
 
-401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key` and that the value has no whitespace or quotes. Don't retry.
+401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key`, that the value has no whitespace or quotes, and that your key has Pro access if calling a Pro-gated route. Don't retry.
 
 ## 402: payment required (no API key)
 
-A v2 request without `x-api-key` returns **402** with an [x402](/ai-agents/x402) version 2 payment challenge. It is never a 401. The `x-402-auth: true` header is not needed to get it. The same JSON is also base64-encoded in the `payment-required` response header.
+A payable v2 or beta request without `x-api-key` returns **402** with an [x402](/ai-agents/x402) version 2 payment challenge (vault NRT `/v2/nrt/*` and `/alpha/*` return 401 instead). The `x-402-auth: true` header is not needed to get it. The same JSON is also base64-encoded in the `payment-required` response header.
 
 `GET /v2/networks` with no key (trimmed: `resource` and `extensions` shortened, `error` text cut):
 
@@ -132,7 +133,7 @@ A v2 request without `x-api-key` returns **402** with an [x402](/ai-agents/x402)
 ```
 
 - The price is `accepts[].amount`, in USDC base units (6 decimals): `"2000"` = $0.002. There is no `maxAmountRequired` field.
-- Schemes seen: `exact`, `upto` (historical endpoints, where `amount` is a maximum) and `batch-settlement`.
+- Schemes seen: `upto` (listed **first** in `accepts[]` on `/v2/vaults`, `/v2/assets`, `/v2/detailed-vaults`, all five `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists and borrow historical, `POST /beta/advanced-analytics` list and single, `/beta/amm/deep/detailed-vaults`, and `/beta/fixed-term/` — so `accepts[0].scheme` on `/v2/detailed-vaults` is `"upto"`), `exact`, and `batch-settlement`. `best-deposit-options` and `/beta/svm/detailed-vaults` are `exact` + `batch-settlement` only (no `upto`).
 - Payment is USDC (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) on Base (`eip155:8453`).
 - If you meant to use a key, a 402 means the header was not sent. A common cause is a proxy or HTTP client that drops custom headers on redirect.
 
@@ -147,7 +148,7 @@ Before each priced request the API checks the key's credit balance. When it has 
 }
 ```
 
-The same check applies to every key, whatever the plan. Free endpoints (`/v2/health`, alpha) are not affected. Don't retry until credits are added: top up or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). See [Credits](/plans/credits).
+Enterprise-plan keys skip the credit check. Free endpoints (`/v2/health`, alpha) are not affected. Don't retry until credits are added: top up or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). See [Credits](/plans/credits).
 
 Pay-as-you-go keys have no spending cap: usage is billed per credit with no upper limit, so set your own budget alerts or call limits if you need one.
 
@@ -171,11 +172,11 @@ Borrow markets and some beta resources that don't exist return 404 **without** `
 { "error": "Not Found", "message": "Borrow market 0xdeadbeef-0x00 on network base not found" }
 ```
 
-Not-found handling differs by endpoint family: an unknown borrow market returns 404 without `statusCode`, while other v2 not-found cases (an unknown vault, for example) return 400.
+Not-found handling differs by endpoint family: an unknown vault on `/v2/nrt/vault/*`, an unknown borrow market, or an unknown beta resource returns **404** without `statusCode` (for example `{"error":"Not Found","message":"Vault 0x... not found on network base"}`), while other v2 not-found cases (such as `/v2/detailed-vaults/{network}/{vaultId}`) return **400**.
 
 ## 429: rate limit exceeded
 
-Not observed in the captures for these docs, which stayed far below the limit. Rate limits are set per API key in requests per minute and enforced over a 60-second window, with bursts smoothed in 10-second buckets. Responses that are not successful (status 400 or above) don't count toward the limit.
+Not observed in the captures for these docs, which stayed far below the limit. Rate limits are set per API key in requests per minute and enforced over a 60-second window, with bursts smoothed in 10-second buckets. The per-minute limiter **does** count 400, 404 and 500 responses toward the limit (observed via `x-ratelimit-remaining` decrementing on live 400 and 404 responses).
 
 Every authenticated response (including 400, 404 and 500 responses) carries these headers:
 
@@ -187,7 +188,7 @@ Every authenticated response (including 400, 404 and 500 responses) carries thes
 
 The key used for these docs reported **600 requests per 60-second window**. That matches the pay-as-you-go and Analyst limit; Growth allows 1,200 and Builder 3,000 per minute (see [Plans and pricing](/plans/overview#rate-limits)). The headers are absent on 401, 402, route-404 and `/v2/health` responses.
 
-A 429 response carries a `Retry-After` header in seconds. Its body has one of two shapes, depending on which limiter tripped. A short burst usually trips the 10-second limiter:
+Every 429 response carries a `Retry-After` header in seconds. Its body has one of two shapes, depending on which limiter tripped. A short burst usually trips the 10-second limiter:
 
 ```json
 { "message": "Too Many Requests", "retryAfter": 4 }
@@ -199,15 +200,15 @@ Exceeding the per-minute limit returns:
 {
   "statusCode": 429,
   "error": "Too Many Requests",
-  "message": "You can only make 600 requests per 1 minute. Use the API key to increase your rate limit",
+  "message": "You can only make 600 requests per 37 seconds. Use the API key to increase your rate limit",
   "date": 1792540800000,
-  "expiresIn": 37
+  "expiresIn": 37000
 }
 ```
 
-(Values are illustrative.) On a 429, wait `Retry-After` seconds (or `x-ratelimit-reset`) and retry. Branch on the status, not the body. To avoid 429s, watch `x-ratelimit-remaining` and slow down before it reaches 0.
+(Values are illustrative: `expiresIn` is in **milliseconds**, and `"per N seconds"` in `message` is the time left until reset.) On every 429, wait `Retry-After` seconds (or `x-ratelimit-reset`) and retry. Branch on the status, not the body. To avoid 429s, watch `x-ratelimit-remaining` and slow down before it reaches 0.
 
-Limits per API key: 600 requests per minute for pay-as-you-go and Analyst, 1,200 for Growth, 3,000 for Builder, and custom for Enterprise. See [Plans](/plans/overview#rate-limits).
+Limits per API key: 600 requests per minute for pay-as-you-go and Analyst, 1,200 for Growth, 3,000 for Builder, and custom for Enterprise. Paid keyless (x402) calls are rate-limited to about 10 requests per minute per IP. See [Plans](/plans/overview#rate-limits).
 
 ## 500: server error
 

@@ -6,30 +6,30 @@ description: "Tested SDK walkthrough for wallets: detect idle assets, show depos
 
 This tutorial builds the core yield flow of a wallet with the vaults.fyi SDK: find the user's idle tokens, suggest vaults for them, build a deposit the user signs, and show the resulting position. Use it when you integrate Earn into a wallet or consumer app. The REST equivalents of each step are in the [recipes](/recipes/overview).
 
-Tested on 2026-10-23 with **`@vaultsfyi/sdk` 2.3.14** and **`vaultsfyi` 1.3.0** against the live API, read-only, for the public address `0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045`. The SDKs send the key as `x-api-key`. Balances are base-unit strings; APY values are decimal fractions. **The signing step was not executed** (it runs only with `SEND=1`).
+Current published versions: **`@vaultsfyi/sdk` 2.3.16** and **`vaultsfyi` 1.3.0** (examples run read-only against the live API for `0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045`). The SDKs send the key as `x-api-key`. Balances are base-unit strings; APY values are decimal fractions. **The signing step was not executed** (it runs only with `SEND=1`).
 
 ## Prerequisites
 
 - An API key in `VAULTSFYI_API_KEY` ([SDK quickstart](/sdk/quickstart) covers install and setup).
-- TypeScript: Node.js 18+, `@vaultsfyi/sdk@2.3.14`, `viem` 2.x, an ESM project. Python: Python 3.8+, `vaultsfyi==1.3.0`.
+- TypeScript: Node.js 18+, `@vaultsfyi/sdk@2.3.16`, `viem` 2.x, an ESM project. Python: Python 3.8+, `vaultsfyi==1.3.0`.
 
 ## Credit cost of one full flow
 
 | Step | SDK method | REST endpoint | Credits |
 | - | - | - | - |
 | 1. Idle assets | `getIdleAssets` / `get_idle_assets` | `GET /v2/portfolio/idle-assets/{userAddress}` | 5 |
-| 2. Deposit options | `getDepositOptions` / `get_deposit_options` | `GET /v2/portfolio/best-deposit-options/{userAddress}` | 1 + 2 per vault (this run: 9 vaults = 19) |
+| 2. Deposit options | `getDepositOptions` / `get_deposit_options` | `GET /v2/portfolio/best-deposit-options/{userAddress}` | 1 + 2 per held asset (`userBalances.length`; e.g., 4 assets on Base = 9) |
 | 3. Context | `getTransactionsContext` / `get_transactions_context` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | 3 |
 | 4. Payload | `getActions` / `get_actions` | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | 5 |
 | 5. Position | `getPositions` / `get_positions` | `GET /v2/portfolio/positions/{userAddress}` | 5 |
-| **Total** | | | **37** |
+| **Total** | | | **19 + 2 × held assets** (27 for 4 assets) |
 
 ([credits](/plans/credits)). Cache steps 1, 2 and 5 per session; always run 3 and 4 fresh right before signing.
 
 ## The full script (TypeScript)
 
 ```typescript
-// Wallet integration with @vaultsfyi/sdk 2.3.14: idle assets -> deposit options -> context ->
+// Wallet integration with @vaultsfyi/sdk 2.3.16: idle assets -> deposit options -> context ->
 // payload -> verify -> sign (only when SEND=1) -> position. Node >= 18, ESM.
 import { VaultsSdk } from '@vaultsfyi/sdk';
 import { createPublicClient, createWalletClient, getAddress, http, type Hex } from 'viem';
@@ -52,7 +52,7 @@ for (const a of idle.data.slice(0, 3)) {
   console.log(`idle ${a.symbol}: ${human(a.balanceNative, a.decimals)} (~$${Number(a.balanceUsd ?? 0).toFixed(2)})`);
 }
 
-// 2) Deposit options for what the wallet holds (1 credit + 2 per vault returned).
+// 2) Deposit options for what the wallet holds (1 credit + 2 per held asset in userBalances).
 const options = await sdk.getDepositOptions({
   path: { userAddress: USER },
   query: { allowedNetworks: [NETWORK], onlyTransactional: true, maxVaultsPerAsset: 2 },
@@ -148,7 +148,7 @@ idle = client.get_idle_assets(USER, allowed_networks=[NETWORK])
 for a in idle["data"][:3]:
     print(f'idle {a["symbol"]}: {human(a["balanceNative"], a["decimals"]):.4f} (~${float(a.get("balanceUsd") or 0):.2f})')
 
-# 2) Deposit options (1 credit + 2 per vault returned).
+# 2) Deposit options (1 credit + 2 per held asset in userBalances).
 options = client.get_deposit_options(USER, allowed_networks=[NETWORK], only_transactional=True, max_vaults_per_asset=2)
 for b in options["userBalances"][:2]:
     for v in b["depositOptions"]:
@@ -172,7 +172,8 @@ for a in tx["actions"][tx["currentActionIndex"]:]:
 
 # 6) Position (5 credits): size is asset.positionValueInAsset; asset.balanceNative is the idle wallet balance.
 for p in client.get_positions(USER, allowed_networks=[NETWORK])["data"]:
-    print(f'position {p["name"]}: {human(p["asset"]["positionValueInAsset"], p["asset"]["decimals"]):.4f} {p["asset"]["symbol"]}')
+    pos_raw = p["asset"].get("positionValueInAsset") or "0"  # optional field
+    print(f'position {p["name"]}: {human(pos_raw, p["asset"]["decimals"]):.4f} {p["asset"]["symbol"]}')
 ```
 
 Output (2026-10-23):
@@ -202,7 +203,7 @@ Returns `{ requestedAddress, userBalances: [{ asset, depositOptions: [{ vaultId,
 
 ### 3. Context
 
-`currentDepositStep` tells you what to build next (`deposit` here). `asset.address` and `asset.decimals` give you the `assetAddress` and the base-unit scale. The API does **not** check the balance or limits for you; compare `amount` with `asset.balanceNative` yourself.
+`currentDepositStep` tells you what to build next (`deposit` here). `asset.address` and `asset.decimals` give you the `assetAddress` and the base-unit scale. The context also returns `asset.depositLimit` (when the vault reports a max deposit), but `getActions` does **not** enforce `asset.depositLimit` or balance checks for you — compare `amount` with `asset.balanceNative` (and `asset.depositLimit` if present) yourself.
 
 ### 4. Payload and verification
 
@@ -221,7 +222,7 @@ The position size is `asset.positionValueInAsset` (asset base units). `asset.bal
 - `import pkg from '@vaultsfyi/sdk'` → `import { VaultsSdk } from '@vaultsfyi/sdk'`.
 - `path: { …, vaultAddress }` → `path: { …, vaultId }` (TypeScript).
 - `cd python_examples/` → the repository directory is `python-examples`.
-- "Context reports deposit limits and the API rejects deposits over them" → the API does no balance or limit check; check yourself.
+- "The API rejects deposits over the deposit limit" → the transaction context returns `asset.depositLimit`, but `getActions` does not enforce balance or deposit-limit checks; verify both yourself.
 - The flow stopped before signing → step 5 shows ordered signing with receipts.
 
 ## Related pages
