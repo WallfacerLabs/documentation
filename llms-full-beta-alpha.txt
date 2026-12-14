@@ -326,14 +326,14 @@ _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documen
 # [Beta] Search and rank Solana vaults with APY and TVL
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults
 
-> Beta endpoint: may change before general availability. Lists Solana vaults with APY windows (decimal fractions, same semantics as v2), TVL (`tvl.usd` string with 2 decimals) and protocol/curator info. Defaults: minTvl = 100000; sortOrder = asc. Filter assets by symbol or by SPL mint (`allowedAssetMints`). Paginated. Cost: 1 credit + 3 per vault returned. Docs: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults.
+> Beta endpoint: may change before general availability. Lists Solana vaults with APY windows (decimal fractions, same semantics as v2), TVL (`tvl.usd` string with 2 decimals) and protocol/curator info. Defaults: minTvl = 100000; sortOrder = asc. Filter assets by symbol or by SPL mint (`allowedAssetMints`). Paginated. Cost: 1 credit + 3 per vault returned (x402 currently quotes a flat 4 credits, `exact` only). Docs: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults.
 
 ## Request
 
 `GET https://api.vaults.fyi/beta/svm/detailed-vaults`
 
 - Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
-- Credits: 1 credit + 3 per vault returned ([Credits](/plans/credits)).
+- Credits: 1 credit + 3 per vault returned; x402 quotes flat 4 credits, `exact` only ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmDetailedVaults`. Section: [Beta endpoints](/api-reference/beta).
 

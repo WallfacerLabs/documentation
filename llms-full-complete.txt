@@ -2,13 +2,13 @@
 
 > REST API for DeFi vault data (APY, TVL, Reputation Score), wallet portfolios and unsigned, ready-to-sign vault transactions across 22 EVM networks, and lending/borrow markets (v2, stable), plus Solana and other features in beta/alpha. Also a hosted MCP server and keyless x402 pay-per-request access.
 
-Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~101k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API through 2026-12-09.
+Docs for agents: every page below is plain Markdown (`.md`). Everything in one file: [llms-full.txt](https://docs.vaults.fyi/llms-full.txt) (~101k tokens, condensed core: rules, conventions, errors, recipes with one code language, concepts, plans and a summary of every v2 endpoint with links to the full pages; fits in one model context) or [llms-full-complete.txt](https://docs.vaults.fyi/llms-full-complete.txt) (~268k tokens, every page in full; for search or RAG, not for pasting whole). Facts were checked against the live API through 2026-12-14.
 
 Agent essentials (details: [Rules for agents](https://docs.vaults.fyi/ai-agents/rules-for-agents.md), [API conventions](https://docs.vaults.fyi/api-reference/conventions.md)):
 
 - Base URL `https://api.vaults.fyi`. Every path carries its version: `/v2/...` (stable), `/beta/...` and `/alpha/...` (may change). Do not put the version in the base URL: a doubled version prefix returns 404.
 - REST auth: header `x-api-key: $VAULTSFYI_API_KEY` (get a key at https://portal.vaults.fyi/signup). The MCP server `https://mcp.vaults.fyi/mcp` takes the same key as `Authorization: Bearer $VAULTSFYI_API_KEY`; `Authorization` on REST is ignored.
-- No key on a payable v2 or beta endpoint returns HTTP 402: an x402 v2 payment challenge (`x402Version: 2`, price in `accepts[].amount`, USDC base units on Base; verified x402 payments satisfy the Pro-key check; paid keyless calls are limited to ~10 rpm/IP). HTTP 401 means an invalid key, a key without Pro on a Pro-gated endpoint (v2 historical, benchmarks, portfolio, transactions, borrow, beta, alpha), or no key on `/v2/nrt/*` or `/alpha/*`. `GET /v2/health` is public.
+- No key on a payable v2 or beta endpoint returns HTTP 402: an x402 v2 payment challenge (`x402Version: 2`, price in `accepts[].amount`, USDC base units on Base; verified x402 payments satisfy the Pro-key check; paid keyless calls are limited to ~10 rpm/IP). HTTP 401 means an invalid key, a legacy/restricted key without Pro on a Pro-gated endpoint (v2 historical, benchmarks, portfolio, transactions, borrow, beta, alpha; portal keys on Pay-as-you-go and subscription plans include Pro access), or no key on `/v2/nrt/*` or `/alpha/*`. `GET /v2/health` is public.
 - Vaults: `GET /v2/detailed-vaults` (search, filter, rank), `GET /v2/detailed-vaults/{network}/{vaultId}` (one vault; also `/apy`, `/tvl`), `GET /v2/vaults` (cheap ID list, all networks). History: `GET /v2/historical/{network}/{vaultId}/apy` (also `/tvl`, `/sharePrice`).
 - Portfolio: `GET /v2/portfolio/positions/{userAddress}`, `GET /v2/portfolio/idle-assets/{userAddress}`, `GET /v2/portfolio/best-deposit-options/{userAddress}`, `GET /v2/portfolio/best-vault/{userAddress}`.
 - Transactions: `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, then `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}?assetAddress=...&amount=...`. `userAddress` comes before `network`. Rewards: `GET /v2/transactions/rewards/context/{userAddress}`, then `GET /v2/transactions/rewards/claim/{userAddress}?claimIds=...&claimIds=...`.
@@ -166,7 +166,7 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Any valid key can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro get HTTP 401 on those routes). See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Portal keys on Pay-as-you-go and subscription plans carry **Pro** access across all v2, beta and alpha endpoints; legacy or restricted keys without Pro can only call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health` (and get HTTP 401 on v2 historical, benchmarks, historical-benchmarks, portfolio, transactions, borrow, `/beta/*` and `/alpha/*`). See [Plans and pricing](/plans/overview).
 - **No key, payable v2 and beta endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. Every priced `/v2/*` endpoint (including `/v2/borrow/*` and borrow NRT) and every `/beta/*` endpoint returns a 402 offer; a verified x402 payment satisfies the Pro-key check. See [x402](/ai-agents/x402).
 - **No key, vault NRT (`/v2/nrt/*`) and `/alpha/*` endpoints:** HTTP **401** with no x402 offer — these endpoints require an API key (and `/alpha/*` requires a Pro key).
 - **Invalid key or missing Pro access:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.
@@ -913,7 +913,7 @@ HTTP 401 is returned in three cases: (1) an `x-api-key` was sent but is not reco
 }
 ```
 
-401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key`, that the value has no whitespace or quotes, and that your key has Pro access if calling a Pro-gated route. Don't retry.
+401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key`, that the value has no whitespace or quotes, and that your key has Pro access if calling a Pro-gated route (portal keys on Pay-as-you-go and subscription plans include Pro access; legacy or restricted keys without Pro return 401). Don't retry.
 
 ## 402: payment required (no API key)
 
@@ -6407,26 +6407,14 @@ const sevenDayPct = vault.apy["7day"].total * 100;   // 3.16
 
 ## Share-price method
 
-Every yield-bearing vault issues shares. As the vault earns, the assets behind each share grow, so the share price rises. vaults.fyi reads share price from chain every hour and derives APY from its change over the window.
+Every yield-bearing vault issues shares. As the vault earns, the assets behind each share grow, so the share price rises. vaults.fyi reads share price from chain every hour (`share price = total assets / total shares`).
 
-```
-share price   = total assets / total shares
-interest rate = (current share price / previous share price) - 1
-```
+Between two consecutive snapshots `t - 1` and `t` separated by `Δt` seconds (`year` = 31,536,000 seconds), the single-interval return `r_t = (share_price_t / share_price_(t-1)) - 1` annualises as:
 
-For vaults that compound automatically:
+- **Compounding vaults:** `APY_t = (1 + r_t) ^ (year / Δt) - 1`
+- **Non-compounding (simple-interest) vaults:** `APY_t = r_t × (year / Δt)`
 
-```
-APY = (1 + interest rate) ^ (year / time) - 1
-```
-
-For vaults that pay simple (non-compounding) interest:
-
-```
-APY = interest rate × (year / time)
-```
-
-`time` is the window length in seconds; `year` is 31,536,000 seconds.
+This single-interval formula produces **`1hour` APY** directly when two consecutive snapshots are 1 hour ± 5 minutes apart (otherwise `1hour` is omitted). Multi-hour trailing windows (**`1day`, `7day`, `30day`, `90day`**) do **not** apply that formula to only the window's first and last share prices — instead, they aggregate every consecutive interval inside the window using TVL-weighted averaging (see [Adjusting for TVL changes](#adjusting-for-tvl-changes) below).
 
 How share price is read for each vault type (ERC-4626, rebasing, LST, staking, RWA) is in [Indexing onchain data](/methodology/indexing-onchain-data).
 
@@ -7354,7 +7342,7 @@ A full ranked-list example with its real response is on the [API overview](/api-
 
 | Endpoint | Use it when | Status | Credits |
 | - | - | - | - |
-| [`GET /beta/svm/detailed-vaults`](/api-reference/svm/list-svm-detailed-vaults) | Rank and filter Solana vaults with APY and TVL. Default `minTvl=100000`, `sortOrder=asc`. | Beta | 1 + 3 per vault returned |
+| [`GET /beta/svm/detailed-vaults`](/api-reference/svm/list-svm-detailed-vaults) | Rank and filter Solana vaults with APY and TVL. Default `minTvl=100000`, `sortOrder=asc`. | Beta | 1 + 3 per vault returned (x402 quotes flat 4 credits, `exact` only) |
 | [`GET /beta/svm/detailed-vaults/{vaultAddress}`](/api-reference/svm/get-svm-detailed-vault) | Full detail for one Solana vault. | Beta | 3 |
 | [`GET /beta/fixed-term/detailed/{network}/{vaultId}`](/api-reference/fixed-term-pendle/get-fixed-term-market) | One fixed-term market (`fixedApy` decimal fraction, `expiry` Unix seconds). Not found returns 404. | Beta | 3 |
 | [`GET /beta/amm/deep/detailed-vaults`](/api-reference/the-deep/list-deep-detailed-vaults) | List Deep AMM vaults. `apy` is flat `{7day, 30day}`; `tvlInUsd` is a number. Latency around 10 s. | Beta | 1 + 3 per vault returned |
@@ -10596,11 +10584,12 @@ Amounts were captured on 2026-10-23 and re-checked on 2026-12-07 (unchanged); th
 | `GET /v2/transactions/deposit/{userAddress}/{network}/{vaultId}?assetAddress=…&amount=…` | exact, batch-settlement | 10000 | $0.010 |
 | `GET /v2/transactions/rewards/context/{userAddress}` | exact, batch-settlement | 6000 | $0.006 |
 | `GET /v2/portfolio/best-deposit-options/{userAddress}` (fixed; no `perPage`) | exact, batch-settlement | 202000 | $0.202 |
+| `GET /beta/svm/detailed-vaults` (flat quote; independent of `perPage`) | exact, batch-settlement | 8000 | $0.008 |
 | `POST /beta/advanced-analytics` (empty body, default `perPage`) | upto, exact, batch-settlement | 1302000 (maximum) | up to $1.302 |
 | `POST /beta/advanced-analytics?perPage=5` | upto, exact, batch-settlement | 132000 (maximum) | up to $0.132 |
 | `GET /v2/health` | free (200 with no key) | — | $0 |
 
-The x402 price is defined in code as the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). On per-item endpoints that accept `perPage`, the x402 quote is calculated for the full `perPage` you request (this is the maximum with `upto`, and the flat charge with `exact`; API keys are charged per returned item `itemsOnPage` instead). For example, `/v2/detailed-vaults` costs 1 + 3 per vault: `(1 + 3 × 50) × 2000 = 302000`, and `3002000` ($3.002) at `perPage=500`; borrow market lists cost 1 + 5 per market (`251` credits / `$0.502` max at default `perPage=50`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and always quotes a fixed 101 credits (`202000`, $0.202), `exact` + `batch-settlement` only (no `upto`). `/beta/svm/detailed-vaults` is also `exact` + `batch-settlement` only (no `upto`). `upto` is offered — and listed first in `accepts[]` — on `/v2/vaults` and `/v2/assets` (both flat-priced at 2000 regardless of `perPage`), `/v2/detailed-vaults`, all five `/v2/historical/*` routes, `/v2/historical-benchmarks/{network}`, borrow market lists and borrow historical, `POST /beta/advanced-analytics` (list and single), `/beta/amm/deep/detailed-vaults`, and `/beta/fixed-term/`. Always pay the amount in `accepts[].amount`.
+The x402 price is defined in code as the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). On per-item endpoints that accept `perPage`, the x402 quote is calculated for the full `perPage` you request (this is the maximum with `upto`, and the flat charge with `exact`; API keys are charged per returned item `itemsOnPage` instead). For example, `/v2/detailed-vaults` costs 1 + 3 per vault: `(1 + 3 × 50) × 2000 = 302000`, and `3002000` ($3.002) at `perPage=500`; borrow market lists cost 1 + 5 per market (`251` credits / `$0.502` max at default `perPage=50`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and always quotes a fixed 101 credits (`202000`, $0.202), `exact` + `batch-settlement` only (no `upto`). `/beta/svm/detailed-vaults` is also `exact` + `batch-settlement` only (no `upto`) and currently quotes a flat 4 credits (`8000`, $0.008) regardless of `perPage`. `upto` is offered — and listed first in `accepts[]` — on `/v2/vaults` and `/v2/assets` (both flat-priced at 2000 regardless of `perPage`), `/v2/detailed-vaults`, all five `/v2/historical/*` routes, `/v2/historical-benchmarks/{network}`, borrow market lists and borrow historical, `POST /beta/advanced-analytics` (list and single), `/beta/amm/deep/detailed-vaults`, and `/beta/fixed-term/`. Always pay the amount in `accepts[].amount`.
 
 ### Which endpoints are payable
 
@@ -10630,7 +10619,7 @@ const MAX_PER_REQUEST = 50_000n; // 0.05 USDC in base units
 const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
   schemes: [
     { network: "eip155:8453", client: new ExactEvmScheme(account) },
-    { network: "eip155:8453", client: new UptoEvmScheme(account) }, // needed for /v2/historical/*
+    { network: "eip155:8453", client: new UptoEvmScheme(account) }, // optional: pay per returned item on upto routes (requires Permit2 approval)
   ],
   // Refuse any offer above the cap. The library also applies its own default cap of $1 per payment.
   policies: [(_x402Version, requirements) => requirements.filter((r) => BigInt(r.amount) <= MAX_PER_REQUEST)],
@@ -10668,7 +10657,7 @@ signer = EthAccountSigner(Account.from_key(os.environ["AGENT_PRIVATE_KEY"]))
 
 client = x402ClientSync()
 client.register("eip155:8453", ExactEvmScheme(signer=signer))
-client.register("eip155:8453", UptoEvmScheme(signer=signer))  # needed for /v2/historical/*
+client.register("eip155:8453", UptoEvmScheme(signer=signer))  # optional: pay per returned item on upto routes (requires Permit2 approval)
 client.register_policy(max_amount(50_000))  # refuse offers above 0.05 USDC (base units)
 
 session = wrapRequestsWithPayment(requests.Session(), client)
@@ -10706,7 +10695,7 @@ The previous version of this page imported `wrapAxios` from `x402/axios` and `Cl
 - [Credits](/plans/credits): credit cost per endpoint (the x402 price is credits × $0.002)
 - [MCP server](/ai-agents/mcp-server): needs an API key; no x402
 
-_Last updated: 2026-12-09. Facts on this page were checked against the live API on 2026-12-09._
+_Last updated: 2026-12-14. Facts on this page were checked against the live API on 2026-12-14._
 
 # Transaction safety: what to verify before signing a vaults.fyi transaction
 Source: https://docs.vaults.fyi/ai-agents/transaction-safety
@@ -11988,7 +11977,7 @@ Source: https://docs.vaults.fyi/plans/overview
 
 This page answers which vaults.fyi API plan fits your usage, what each costs, and what rate limit applies. It is the one place where plan rate limits are stated. Use it with [Credits](/plans/credits), which gives the credit cost of every endpoint.
 
-All API keys can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro receive HTTP 401 on those routes). Plans also differ in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
+Portal keys on Pay-as-you-go and all subscription plans include **Pro** access to every v2, beta and alpha endpoint. Legacy or restricted keys without Pro access enabled can only call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`, and receive HTTP 401 on v2 historical, benchmarks, historical-benchmarks, portfolio, transactions, borrow, `/beta/*` and `/alpha/*`. Plans differ in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
 
 ## Plan comparison
 
@@ -11997,7 +11986,7 @@ All API keys can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/he
 | Price | $0.002 per credit | $399 / month | $599 / month | $999 / month | Custom |
 | Included credits | None; pay per credit used | 250,000 / month | 500,000 / month | 1,000,000 / month | Custom |
 | Rate limit | 600 requests/minute | 600 requests/minute | 1,200 requests/minute | 3,000 requests/minute | Custom |
-| Endpoint access | General, detailed vaults, NRT, health; all other v2, beta and alpha require a Pro key | Same | Same | Same | Same |
+| Endpoint access | All endpoints | All endpoints | All endpoints | All endpoints | All endpoints |
 | Support | Not stated | Priority, under 24 h SLA | Priority, under 24 h SLA | Priority, under 24 h SLA | Dedicated, under 24 h SLA, on-call for critical issues |
 | Roadmap | — | Standard roadmap requests | Prioritized integrations for requested protocols | Prioritized integrations for requested protocols and chains; prioritized API features | Prioritized integrations and API features; custom feature development |
 
@@ -12053,7 +12042,7 @@ x402 payments don't draw on account credits.
 
 ## Get a key or change plan
 
-Sign up, start pay-as-you-go, subscribe or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Send the key as `x-api-key: $VAULTSFYI_API_KEY` on REST requests; the MCP server takes the same key as `Authorization: Bearer <key>`. See [API overview](/api-reference/overview).
+Sign up, start pay-as-you-go, subscribe or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup) (portal keys on Pay-as-you-go and all subscription plans carry Pro access across all endpoints; if a legacy or restricted key returns HTTP 401 on Pro-gated routes, generate or enable a key in the portal). Send the key as `x-api-key: $VAULTSFYI_API_KEY` on REST requests; the MCP server takes the same key as `Authorization: Bearer <key>`. See [API overview](/api-reference/overview).
 
 Related: [Credits](/plans/credits), [Errors and rate limits](/api-reference/errors), [x402](/ai-agents/x402).
 
@@ -12222,6 +12211,8 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 | [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | 3 | — |
 | [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | 5 | — |
 
+Over x402, `GET /beta/svm/detailed-vaults` currently quotes a flat 4 credits (`8000` USDC base units, $0.008, `exact` and `batch-settlement` only) regardless of `perPage`.
+
 ### Beta: The Deep
 
 | Endpoint | Base credits per call | Plus, per returned item |
@@ -12297,7 +12288,7 @@ Requests sent **without** an API key to a payable v2 or beta endpoint get an HTT
 | `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (maximum with `upto`) | $0.004 | 1 + 1 × 1 = 2 |
 | `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (maximum with `upto`) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined in code as the credit cost × $0.002 (2000 USDC base units per credit). On per-item list and historical endpoints (`/v2/detailed-vaults`, `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists, borrow historical, `POST /beta/advanced-analytics`, `/beta/amm/deep/detailed-vaults`, `/beta/fixed-term/`), the x402 quote uses the full `perPage` you request as the maximum: pay with `exact` and you pay the full quote; pay with `upto` (listed first in `accepts[]`) and you settle only for items actually returned. Flat-priced `/v2/vaults` and `/v2/assets` also offer `upto` alongside `exact` (and don't change with `perPage`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and quotes a fixed 101 credits (`202000`, $0.202), `exact` only (no `upto`); `/beta/svm/detailed-vaults` is also `exact` only (no `upto`). Every `/v2/*` (except `/v2/nrt/*`) and every `/beta/*` endpoint is payable over x402; only `/v2/nrt/*` and `/alpha/*` need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined in code as the credit cost × $0.002 (2000 USDC base units per credit). On per-item list and historical endpoints (`/v2/detailed-vaults`, `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists, borrow historical, `POST /beta/advanced-analytics`, `/beta/amm/deep/detailed-vaults`, `/beta/fixed-term/`), the x402 quote uses the full `perPage` you request as the maximum: pay with `exact` and you pay the full quote; pay with `upto` (listed first in `accepts[]`) and you settle only for items actually returned. Flat-priced `/v2/vaults` and `/v2/assets` also offer `upto` alongside `exact` (and don't change with `perPage`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and quotes a fixed 101 credits (`202000`, $0.202), `exact` only (no `upto`); `/beta/svm/detailed-vaults` is also `exact` only (no `upto`) and currently quotes a flat 4 credits (`8000`, $0.008) regardless of `perPage`. Every `/v2/*` (except `/v2/nrt/*`) and every `/beta/*` endpoint is payable over x402; only `/v2/nrt/*` and `/alpha/*` need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 
@@ -12420,7 +12411,7 @@ Source: https://docs.vaults.fyi/use-cases/for-wallets-and-apps
 
 > Give users earn and borrow features with the data, risk context, transaction payloads, portfolio tracking, attribution, and fee logic your team needs.
 
-Vaults.fyi gives wallets, exchanges, neobanks, fintech apps, portfolio tools, and aggregators the building blocks for embedded earn and borrow experiences across 80+ protocols, 20+ EVM chains, and Solana/SVM vault coverage in Beta. Use normalized vault and market data as the foundation, then add transaction payloads, portfolio tracking, borrowing views, attribution, or fee logic as your product evolves.
+Vaults.fyi gives wallets, exchanges, neobanks, fintech apps, portfolio tools, and aggregators the building blocks for embedded earn and borrow experiences across 80\+ protocols, 20\+ EVM chains, and Solana/SVM vault coverage in Beta. Use normalized vault and market data as the foundation, then add transaction payloads, portfolio tracking, borrowing views, attribution, or fee logic as your product evolves.
 
 ## Why it matters
 
@@ -12430,92 +12421,112 @@ Vaults.fyi gives your team the components to do that without rebuilding the mark
 
 Use Vaults.fyi to:
 
-* Match yield opportunities to the assets a user already holds.
-* Filter out vaults that do not meet your risk/return policy.
-* Compare APY, TVL, fees, rewards, capacity, curators, networks, and protocols with one schema.
-* Prepare non-custodial transactions for deposits, withdrawals, and reward claims when you want execution.
-* Show position balances, returns, and history when you want portfolio tracking.
-* Measure retained TVL when you want partner reporting, rebates, or commercial attribution.
+- Match yield opportunities to the assets a user already holds.
+- Filter out vaults that do not meet your risk/return policy.
+- Compare APY, TVL, fees, rewards, capacity, curators, networks, and protocols with one schema.
+- Prepare non-custodial transactions for deposits, withdrawals, and reward claims when you want execution.
+- Show position balances, returns, and history when you want portfolio tracking.
+- Measure retained TVL when you want partner reporting, rebates, or commercial attribution.
 
 ## What you can build
 
-- [Yield discovery](/concepts/vault-discovery.md): Surface ranked vault opportunities filtered by asset, network, APY, and reputation score. Users see exactly where their idle funds can earn.
 
-- [Embeddable widget](/use-cases/embeddable-widget.md): Launch a branded Earn surface with curated discovery, positions, and transaction-ready flows without designing the full UI from scratch.
+  [Yield discovery](/concepts/vault-discovery): 
+    Surface ranked vault opportunities filtered by asset, network, APY, and reputation score. Users see exactly where their idle funds can earn.
+  
 
-- [Data-only yield views](/api-reference/detailed-vaults.md): Build discovery screens, internal allowlists, comparison tables, or routing logic from normalized vault data without adding transactions.
+  [Embeddable widget](/use-cases/embeddable-widget): 
+    Launch a branded Earn surface with curated discovery, positions, and transaction-ready flows without designing the full UI from scratch.
+  
 
-- [1-click deposits and withdrawals](/concepts/transaction-flows.md): Generate ready-to-sign deposit and redeem payloads for any supported vault. Transactions go directly from the user's wallet to the target protocol.
+  [Data-only yield views](/api-reference/detailed-vaults): 
+    Build discovery screens, internal allowlists, comparison tables, or routing logic from normalized vault data without adding transactions.
+  
 
-- [Portfolio tracking](/concepts/portfolio-tracking.md): Show users their current positions, accrued returns, and PnL across all yield strategies they've entered through your app.
+  [1-click deposits and withdrawals](/concepts/transaction-flows): 
+    Generate ready-to-sign deposit and redeem payloads for any supported vault. Transactions go directly from the user's wallet to the target protocol.
+  
 
-- [Borrowing](/concepts/borrowing.md): Show borrow markets, supplied and borrowed positions, risk metrics, and supported supply, withdraw, borrow, and repay actions.
+  [Portfolio tracking](/concepts/portfolio-tracking): 
+    Show users their current positions, accrued returns, and PnL across all yield strategies they've entered through your app.
+  
 
-- [TVL attribution](/concepts/tvl-attribution.md): Track the deposits, withdrawals, and retained TVL your app drives into each vault, protocol, curator, and network.
+  [Borrowing](/concepts/borrowing): 
+    Show borrow markets, supplied and borrowed positions, risk metrics, and supported supply, withdraw, borrow, and repay actions.
+  
 
-- [Monetization](#monetize-yield-integrations): Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+  [TVL attribution](/concepts/tvl-attribution): 
+    Track the deposits, withdrawals, and retained TVL your app drives into each vault, protocol, curator, and network.
+  
+
+  [Monetization](#monetize-yield-integrations): 
+    Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+  
+
 
 ## How integration works
 
 Most teams start by fetching vault data. The later steps are optional modules you can add when your product needs execution, attribution, portfolio tracking, or borrowing.
 
-**1. Fetch vaults**
 
-Call `GET /v2/detailed-vaults` to retrieve a filtered, ranked list of vaults with APY, TVL, the Reputation Score, and protocol metadata. Apply filters for asset, network, or minimum reputation score to match your users' needs.
+  **Fetch vaults**
+    Call `GET /v2/detailed-vaults` to retrieve a filtered, ranked list of vaults with APY, TVL, the Reputation Score, and protocol metadata. Apply filters for asset, network, or minimum reputation score to match your users' needs.
+  
+  **Optional: generate a transaction payload**
+    Call the transactions endpoint with the vault address, user wallet, and deposit amount. The API returns a ready-to-sign payload with no intermediary contracts involved.
+  
+  **Optional: sign and submit**
+    Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
+  
+  **Optional: track attributed TVL**
+    Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
+  
+  **Optional: track positions**
+    Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
+  
+  **Optional: add borrowing views**
+    Use the borrowing API (`/v2/borrow/*`) to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
+  
 
-**2. Optional: generate a transaction payload**
-
-Call the transactions endpoint with the vault address, user wallet, and deposit amount. The API returns a ready-to-sign payload with no intermediary contracts involved.
-
-**3. Optional: sign and submit**
-
-Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
-
-**4. Optional: track attributed TVL**
-
-Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution.md).
-
-**5. Optional: track positions**
-
-Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
-
-**6. Optional: add borrowing views**
-
-Use the Beta borrowing API to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
 
 ## Non-custodial by design
 
 All transaction payloads route funds directly from the user's wallet to the target protocol. Vaults.fyi never holds or controls user funds. This means:
 
-* No intermediary smart contracts inflating gas costs
-* Fewer attack surfaces compared to proxy or aggregator architectures
-* Full UX control stays with your app
+- No intermediary smart contracts inflating gas costs
+- Fewer attack surfaces compared to proxy or aggregator architectures
+- Full UX control stays with your app
 
-> [!NOTE]
->
-> Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+**Note:** 
+  Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+
 
 ## Monetize yield integrations
 
 You can attach fees to any deposit or withdrawal routed through your app. The API supports multiple fee structures so you can design the model that fits your business.
 
-- [Flat fees](#monetize-yield-integrations): Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
 
-- [Performance fees](#monetize-yield-integrations): Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  [Flat fees](#monetize-yield-integrations): 
+    Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
+  
+
+  [Performance fees](#monetize-yield-integrations): 
+    Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  
+
 
 Fee logic is implemented directly in the API payload. No custom smart contract development required. For bespoke fee modules, the Vaults.fyi team works with you to design and validate the implementation.
 
-> [!TIP]
->
-> With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
+**Tip:** 
+  With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
+
 
 ## Who's already using this
 
-[Arbitrum Earn](/resources/case-studies/arbitrum.md) uses Vaults.fyi to bring native yield discovery and execution into the Arbitrum Portal. [Kraken Wallet](https://www.kraken.com/wallet) surfaces yield opportunities directly inside the wallet interface, while [Jumper Earn](https://jumper.exchange/) integrates the same API to power its cross-chain yield aggregation experience.
+[Arbitrum Earn](/resources/case-studies/arbitrum) uses Vaults.fyi to bring native yield discovery and execution into the Arbitrum Portal. [Kraken Wallet](https://www.kraken.com/wallet) surfaces yield opportunities directly inside the wallet interface, while [Jumper Earn](https://jumper.exchange/) integrates the same API to power its cross-chain yield aggregation experience.
 
-> [!NOTE]
->
-> [Sign up](https://portal.vaults.fyi/signup) to get API access. Pricing details are on the [Plans](/plans/overview.md) page.
+**Info:** 
+  [Sign up](https://portal.vaults.fyi/signup) to get API access. Pricing details are on the [Plans](/plans/overview) page.
 
 # vaults.fyi for analysts and researchers: normalized yield, TVL and benchmark data
 Source: https://docs.vaults.fyi/use-cases/for-analysts
@@ -14127,14 +14138,14 @@ _Generated from the vaults.fyi OpenAPI spec (https://api.vaults.fyi/beta/documen
 # [Beta] Search and rank Solana vaults with APY and TVL
 Source: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults
 
-> Beta endpoint: may change before general availability. Lists Solana vaults with APY windows (decimal fractions, same semantics as v2), TVL (`tvl.usd` string with 2 decimals) and protocol/curator info. Defaults: minTvl = 100000; sortOrder = asc. Filter assets by symbol or by SPL mint (`allowedAssetMints`). Paginated. Cost: 1 credit + 3 per vault returned. Docs: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults.
+> Beta endpoint: may change before general availability. Lists Solana vaults with APY windows (decimal fractions, same semantics as v2), TVL (`tvl.usd` string with 2 decimals) and protocol/curator info. Defaults: minTvl = 100000; sortOrder = asc. Filter assets by symbol or by SPL mint (`allowedAssetMints`). Paginated. Cost: 1 credit + 3 per vault returned (x402 currently quotes a flat 4 credits, `exact` only). Docs: https://docs.vaults.fyi/api-reference/svm/list-svm-detailed-vaults.
 
 ## Request
 
 `GET https://api.vaults.fyi/beta/svm/detailed-vaults`
 
 - Auth: header `x-api-key: $VAULTSFYI_API_KEY`. Requires a Pro API key (invalid or non-Pro keys return 401), or keyless payment via x402 (402 without a key).
-- Credits: 1 credit + 3 per vault returned ([Credits](/plans/credits)).
+- Credits: 1 credit + 3 per vault returned; x402 quotes flat 4 credits, `exact` only ([Credits](/plans/credits)).
 - Stability: beta: stable in practice, but the shape may change without notice ([Versioning](/api-reference/versioning)).
 - operationId: `listSvmDetailedVaults`. Section: [Beta endpoints](/api-reference/beta).
 

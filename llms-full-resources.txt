@@ -98,7 +98,7 @@ Source: https://docs.vaults.fyi/use-cases/for-wallets-and-apps
 
 > Give users earn and borrow features with the data, risk context, transaction payloads, portfolio tracking, attribution, and fee logic your team needs.
 
-Vaults.fyi gives wallets, exchanges, neobanks, fintech apps, portfolio tools, and aggregators the building blocks for embedded earn and borrow experiences across 80+ protocols, 20+ EVM chains, and Solana/SVM vault coverage in Beta. Use normalized vault and market data as the foundation, then add transaction payloads, portfolio tracking, borrowing views, attribution, or fee logic as your product evolves.
+Vaults.fyi gives wallets, exchanges, neobanks, fintech apps, portfolio tools, and aggregators the building blocks for embedded earn and borrow experiences across 80\+ protocols, 20\+ EVM chains, and Solana/SVM vault coverage in Beta. Use normalized vault and market data as the foundation, then add transaction payloads, portfolio tracking, borrowing views, attribution, or fee logic as your product evolves.
 
 ## Why it matters
 
@@ -108,92 +108,112 @@ Vaults.fyi gives your team the components to do that without rebuilding the mark
 
 Use Vaults.fyi to:
 
-* Match yield opportunities to the assets a user already holds.
-* Filter out vaults that do not meet your risk/return policy.
-* Compare APY, TVL, fees, rewards, capacity, curators, networks, and protocols with one schema.
-* Prepare non-custodial transactions for deposits, withdrawals, and reward claims when you want execution.
-* Show position balances, returns, and history when you want portfolio tracking.
-* Measure retained TVL when you want partner reporting, rebates, or commercial attribution.
+- Match yield opportunities to the assets a user already holds.
+- Filter out vaults that do not meet your risk/return policy.
+- Compare APY, TVL, fees, rewards, capacity, curators, networks, and protocols with one schema.
+- Prepare non-custodial transactions for deposits, withdrawals, and reward claims when you want execution.
+- Show position balances, returns, and history when you want portfolio tracking.
+- Measure retained TVL when you want partner reporting, rebates, or commercial attribution.
 
 ## What you can build
 
-- [Yield discovery](/concepts/vault-discovery.md): Surface ranked vault opportunities filtered by asset, network, APY, and reputation score. Users see exactly where their idle funds can earn.
 
-- [Embeddable widget](/use-cases/embeddable-widget.md): Launch a branded Earn surface with curated discovery, positions, and transaction-ready flows without designing the full UI from scratch.
+  [Yield discovery](/concepts/vault-discovery): 
+    Surface ranked vault opportunities filtered by asset, network, APY, and reputation score. Users see exactly where their idle funds can earn.
+  
 
-- [Data-only yield views](/api-reference/detailed-vaults.md): Build discovery screens, internal allowlists, comparison tables, or routing logic from normalized vault data without adding transactions.
+  [Embeddable widget](/use-cases/embeddable-widget): 
+    Launch a branded Earn surface with curated discovery, positions, and transaction-ready flows without designing the full UI from scratch.
+  
 
-- [1-click deposits and withdrawals](/concepts/transaction-flows.md): Generate ready-to-sign deposit and redeem payloads for any supported vault. Transactions go directly from the user's wallet to the target protocol.
+  [Data-only yield views](/api-reference/detailed-vaults): 
+    Build discovery screens, internal allowlists, comparison tables, or routing logic from normalized vault data without adding transactions.
+  
 
-- [Portfolio tracking](/concepts/portfolio-tracking.md): Show users their current positions, accrued returns, and PnL across all yield strategies they've entered through your app.
+  [1-click deposits and withdrawals](/concepts/transaction-flows): 
+    Generate ready-to-sign deposit and redeem payloads for any supported vault. Transactions go directly from the user's wallet to the target protocol.
+  
 
-- [Borrowing](/concepts/borrowing.md): Show borrow markets, supplied and borrowed positions, risk metrics, and supported supply, withdraw, borrow, and repay actions.
+  [Portfolio tracking](/concepts/portfolio-tracking): 
+    Show users their current positions, accrued returns, and PnL across all yield strategies they've entered through your app.
+  
 
-- [TVL attribution](/concepts/tvl-attribution.md): Track the deposits, withdrawals, and retained TVL your app drives into each vault, protocol, curator, and network.
+  [Borrowing](/concepts/borrowing): 
+    Show borrow markets, supplied and borrowed positions, risk metrics, and supported supply, withdraw, borrow, and repay actions.
+  
 
-- [Monetization](#monetize-yield-integrations): Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+  [TVL attribution](/concepts/tvl-attribution): 
+    Track the deposits, withdrawals, and retained TVL your app drives into each vault, protocol, curator, and network.
+  
+
+  [Monetization](#monetize-yield-integrations): 
+    Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+  
+
 
 ## How integration works
 
 Most teams start by fetching vault data. The later steps are optional modules you can add when your product needs execution, attribution, portfolio tracking, or borrowing.
 
-**1. Fetch vaults**
 
-Call `GET /v2/detailed-vaults` to retrieve a filtered, ranked list of vaults with APY, TVL, the Reputation Score, and protocol metadata. Apply filters for asset, network, or minimum reputation score to match your users' needs.
+  **Fetch vaults**
+    Call `GET /v2/detailed-vaults` to retrieve a filtered, ranked list of vaults with APY, TVL, the Reputation Score, and protocol metadata. Apply filters for asset, network, or minimum reputation score to match your users' needs.
+  
+  **Optional: generate a transaction payload**
+    Call the transactions endpoint with the vault address, user wallet, and deposit amount. The API returns a ready-to-sign payload with no intermediary contracts involved.
+  
+  **Optional: sign and submit**
+    Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
+  
+  **Optional: track attributed TVL**
+    Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
+  
+  **Optional: track positions**
+    Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
+  
+  **Optional: add borrowing views**
+    Use the borrowing API (`/v2/borrow/*`) to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
+  
 
-**2. Optional: generate a transaction payload**
-
-Call the transactions endpoint with the vault address, user wallet, and deposit amount. The API returns a ready-to-sign payload with no intermediary contracts involved.
-
-**3. Optional: sign and submit**
-
-Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
-
-**4. Optional: track attributed TVL**
-
-Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution.md).
-
-**5. Optional: track positions**
-
-Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
-
-**6. Optional: add borrowing views**
-
-Use the Beta borrowing API to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
 
 ## Non-custodial by design
 
 All transaction payloads route funds directly from the user's wallet to the target protocol. Vaults.fyi never holds or controls user funds. This means:
 
-* No intermediary smart contracts inflating gas costs
-* Fewer attack surfaces compared to proxy or aggregator architectures
-* Full UX control stays with your app
+- No intermediary smart contracts inflating gas costs
+- Fewer attack surfaces compared to proxy or aggregator architectures
+- Full UX control stays with your app
 
-> [!NOTE]
->
-> Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+**Note:** 
+  Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+
 
 ## Monetize yield integrations
 
 You can attach fees to any deposit or withdrawal routed through your app. The API supports multiple fee structures so you can design the model that fits your business.
 
-- [Flat fees](#monetize-yield-integrations): Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
 
-- [Performance fees](#monetize-yield-integrations): Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  [Flat fees](#monetize-yield-integrations): 
+    Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
+  
+
+  [Performance fees](#monetize-yield-integrations): 
+    Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  
+
 
 Fee logic is implemented directly in the API payload. No custom smart contract development required. For bespoke fee modules, the Vaults.fyi team works with you to design and validate the implementation.
 
-> [!TIP]
->
-> With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
+**Tip:** 
+  With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
+
 
 ## Who's already using this
 
-[Arbitrum Earn](/resources/case-studies/arbitrum.md) uses Vaults.fyi to bring native yield discovery and execution into the Arbitrum Portal. [Kraken Wallet](https://www.kraken.com/wallet) surfaces yield opportunities directly inside the wallet interface, while [Jumper Earn](https://jumper.exchange/) integrates the same API to power its cross-chain yield aggregation experience.
+[Arbitrum Earn](/resources/case-studies/arbitrum) uses Vaults.fyi to bring native yield discovery and execution into the Arbitrum Portal. [Kraken Wallet](https://www.kraken.com/wallet) surfaces yield opportunities directly inside the wallet interface, while [Jumper Earn](https://jumper.exchange/) integrates the same API to power its cross-chain yield aggregation experience.
 
-> [!NOTE]
->
-> [Sign up](https://portal.vaults.fyi/signup) to get API access. Pricing details are on the [Plans](/plans/overview.md) page.
+**Info:** 
+  [Sign up](https://portal.vaults.fyi/signup) to get API access. Pricing details are on the [Plans](/plans/overview) page.
 
 # vaults.fyi for analysts and researchers: normalized yield, TVL and benchmark data
 Source: https://docs.vaults.fyi/use-cases/for-analysts
