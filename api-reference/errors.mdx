@@ -96,7 +96,7 @@ HTTP 401 is returned in three cases: (1) an `x-api-key` was sent but is not reco
 }
 ```
 
-401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key`, that the value has no whitespace or quotes, and that your key has Pro access if calling a Pro-gated route. Don't retry.
+401 has no `statusCode` field and no rate-limit headers. Check that the header name is exactly `x-api-key`, that the value has no whitespace or quotes, and that your key has Pro access if calling a Pro-gated route (portal keys on Pay-as-you-go and subscription plans include Pro access; legacy or restricted keys without Pro return 401). Don't retry.
 
 ## 402: payment required (no API key)
 

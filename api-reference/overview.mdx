@@ -30,7 +30,7 @@ Send your API key in the `x-api-key` header on every REST request:
 curl -H "x-api-key: $VAULTSFYI_API_KEY" "https://api.vaults.fyi/v2/networks"
 ```
 
-- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Any valid key can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro get HTTP 401 on those routes). See [Plans and pricing](/plans/overview).
+- Get a key at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Portal keys on Pay-as-you-go and subscription plans carry **Pro** access across all v2, beta and alpha endpoints; legacy or restricted keys without Pro can only call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health` (and get HTTP 401 on v2 historical, benchmarks, historical-benchmarks, portfolio, transactions, borrow, `/beta/*` and `/alpha/*`). See [Plans and pricing](/plans/overview).
 - **No key, payable v2 and beta endpoints:** HTTP **402** with an x402 v2 payment challenge, not 401. Every priced `/v2/*` endpoint (including `/v2/borrow/*` and borrow NRT) and every `/beta/*` endpoint returns a 402 offer; a verified x402 payment satisfies the Pro-key check. See [x402](/ai-agents/x402).
 - **No key, vault NRT (`/v2/nrt/*`) and `/alpha/*` endpoints:** HTTP **401** with no x402 offer — these endpoints require an API key (and `/alpha/*` requires a Pro key).
 - **Invalid key or missing Pro access:** HTTP **401** with the message "An API key is required…". Branch on the status code, not the message.

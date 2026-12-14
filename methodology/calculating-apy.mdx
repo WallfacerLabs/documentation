@@ -47,26 +47,14 @@ const sevenDayPct = vault.apy["7day"].total * 100;   // 3.16
 
 ## Share-price method
 
-Every yield-bearing vault issues shares. As the vault earns, the assets behind each share grow, so the share price rises. vaults.fyi reads share price from chain every hour and derives APY from its change over the window.
+Every yield-bearing vault issues shares. As the vault earns, the assets behind each share grow, so the share price rises. vaults.fyi reads share price from chain every hour (`share price = total assets / total shares`).
 
-```
-share price   = total assets / total shares
-interest rate = (current share price / previous share price) - 1
-```
+Between two consecutive snapshots `t - 1` and `t` separated by `Δt` seconds (`year` = 31,536,000 seconds), the single-interval return `r_t = (share_price_t / share_price_(t-1)) - 1` annualises as:
 
-For vaults that compound automatically:
+- **Compounding vaults:** `APY_t = (1 + r_t) ^ (year / Δt) - 1`
+- **Non-compounding (simple-interest) vaults:** `APY_t = r_t × (year / Δt)`
 
-```
-APY = (1 + interest rate) ^ (year / time) - 1
-```
-
-For vaults that pay simple (non-compounding) interest:
-
-```
-APY = interest rate × (year / time)
-```
-
-`time` is the window length in seconds; `year` is 31,536,000 seconds.
+This single-interval formula produces **`1hour` APY** directly when two consecutive snapshots are 1 hour ± 5 minutes apart (otherwise `1hour` is omitted). Multi-hour trailing windows (**`1day`, `7day`, `30day`, `90day`**) do **not** apply that formula to only the window's first and last share prices — instead, they aggregate every consecutive interval inside the window using TVL-weighted averaging (see [Adjusting for TVL changes](#adjusting-for-tvl-changes) below).
 
 How share price is read for each vault type (ERC-4626, rebasing, LST, staking, RWA) is in [Indexing onchain data](/methodology/indexing-onchain-data).
 

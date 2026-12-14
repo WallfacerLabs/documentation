@@ -164,6 +164,8 @@ Beta endpoints use the same model. Paths below are the exact spec paths, with ev
 | [`GET /beta/svm/transactions/context/{userAddress}/{vaultAddress}`](/api-reference/svm/get-svm-transaction-context) | 3 | — |
 | [`GET /beta/svm/transactions/{action}/{userAddress}/{vaultAddress}`](/api-reference/svm/create-svm-transaction) | 5 | — |
 
+Over x402, `GET /beta/svm/detailed-vaults` currently quotes a flat 4 credits (`8000` USDC base units, $0.008, `exact` and `batch-settlement` only) regardless of `perPage`.
+
 ### Beta: The Deep
 
 | Endpoint | Base credits per call | Plus, per returned item |
@@ -239,7 +241,7 @@ Requests sent **without** an API key to a payable v2 or beta endpoint get an HTT
 | `GET /v2/historical/base/{vaultId}/apy?perPage=1` | 4000 (maximum with `upto`) | $0.004 | 1 + 1 × 1 = 2 |
 | `GET /v2/historical/base/{vaultId}/apy?perPage=10` | 22000 (maximum with `upto`) | $0.022 | 1 + 10 × 1 = 11 |
 
-The x402 price is defined in code as the credit cost × $0.002 (2000 USDC base units per credit). On per-item list and historical endpoints (`/v2/detailed-vaults`, `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists, borrow historical, `POST /beta/advanced-analytics`, `/beta/amm/deep/detailed-vaults`, `/beta/fixed-term/`), the x402 quote uses the full `perPage` you request as the maximum: pay with `exact` and you pay the full quote; pay with `upto` (listed first in `accepts[]`) and you settle only for items actually returned. Flat-priced `/v2/vaults` and `/v2/assets` also offer `upto` alongside `exact` (and don't change with `perPage`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and quotes a fixed 101 credits (`202000`, $0.202), `exact` only (no `upto`); `/beta/svm/detailed-vaults` is also `exact` only (no `upto`). Every `/v2/*` (except `/v2/nrt/*`) and every `/beta/*` endpoint is payable over x402; only `/v2/nrt/*` and `/alpha/*` need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
+The x402 price is defined in code as the credit cost × $0.002 (2000 USDC base units per credit). On per-item list and historical endpoints (`/v2/detailed-vaults`, `/v2/historical/*`, `/v2/historical-benchmarks/{network}`, borrow market lists, borrow historical, `POST /beta/advanced-analytics`, `/beta/amm/deep/detailed-vaults`, `/beta/fixed-term/`), the x402 quote uses the full `perPage` you request as the maximum: pay with `exact` and you pay the full quote; pay with `upto` (listed first in `accepts[]`) and you settle only for items actually returned. Flat-priced `/v2/vaults` and `/v2/assets` also offer `upto` alongside `exact` (and don't change with `perPage`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and quotes a fixed 101 credits (`202000`, $0.202), `exact` only (no `upto`); `/beta/svm/detailed-vaults` is also `exact` only (no `upto`) and currently quotes a flat 4 credits (`8000`, $0.008) regardless of `perPage`. Every `/v2/*` (except `/v2/nrt/*`) and every `/beta/*` endpoint is payable over x402; only `/v2/nrt/*` and `/alpha/*` need an API key. Always pay the amount in `accepts[].amount` rather than hard-coding it.
 
 x402 payments don't draw on account credits.
 

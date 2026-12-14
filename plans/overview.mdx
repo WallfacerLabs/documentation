@@ -6,7 +6,7 @@ description: "Compare vaults.fyi API plans (pay-as-you-go at $0.002 per credit, 
 
 This page answers which vaults.fyi API plan fits your usage, what each costs, and what rate limit applies. It is the one place where plan rate limits are stated. Use it with [Credits](/plans/credits), which gives the credit cost of every endpoint.
 
-All API keys can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`. A **Pro API key** is required for v2 historical, benchmarks, historical-benchmarks, portfolio, transactions and borrow, and for all `/beta/*` and `/alpha/*` endpoints (keys without Pro receive HTTP 401 on those routes). Plans also differ in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
+Portal keys on Pay-as-you-go and all subscription plans include **Pro** access to every v2, beta and alpha endpoint. Legacy or restricted keys without Pro access enabled can only call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/health`, and receive HTTP 401 on v2 historical, benchmarks, historical-benchmarks, portfolio, transactions, borrow, `/beta/*` and `/alpha/*`. Plans differ in pricing model, included credits, rate limit and support. Usage is measured in credits (also called Compute Units); a simple lookup costs 1 credit, and list endpoints add a cost per returned item.
 
 ## Plan comparison
 
@@ -15,7 +15,7 @@ All API keys can call v2 general, detailed-vaults, NRT (`/v2/nrt/*`) and `/v2/he
 | Price | $0.002 per credit | $399 / month | $599 / month | $999 / month | Custom |
 | Included credits | None; pay per credit used | 250,000 / month | 500,000 / month | 1,000,000 / month | Custom |
 | Rate limit | 600 requests/minute | 600 requests/minute | 1,200 requests/minute | 3,000 requests/minute | Custom |
-| Endpoint access | General, detailed vaults, NRT, health; all other v2, beta and alpha require a Pro key | Same | Same | Same | Same |
+| Endpoint access | All endpoints | All endpoints | All endpoints | All endpoints | All endpoints |
 | Support | Not stated | Priority, under 24 h SLA | Priority, under 24 h SLA | Priority, under 24 h SLA | Dedicated, under 24 h SLA, on-call for critical issues |
 | Roadmap | — | Standard roadmap requests | Prioritized integrations for requested protocols | Prioritized integrations for requested protocols and chains; prioritized API features | Prioritized integrations and API features; custom feature development |
 
@@ -71,6 +71,6 @@ x402 payments don't draw on account credits.
 
 ## Get a key or change plan
 
-Sign up, start pay-as-you-go, subscribe or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup). Send the key as `x-api-key: $VAULTSFYI_API_KEY` on REST requests; the MCP server takes the same key as `Authorization: Bearer <key>`. See [API overview](/api-reference/overview).
+Sign up, start pay-as-you-go, subscribe or upgrade at [portal.vaults.fyi/signup](https://portal.vaults.fyi/signup) (portal keys on Pay-as-you-go and all subscription plans carry Pro access across all endpoints; if a legacy or restricted key returns HTTP 401 on Pro-gated routes, generate or enable a key in the portal). Send the key as `x-api-key: $VAULTSFYI_API_KEY` on REST requests; the MCP server takes the same key as `Authorization: Bearer <key>`. See [API overview](/api-reference/overview).
 
 Related: [Credits](/plans/credits), [Errors and rate limits](/api-reference/errors), [x402](/ai-agents/x402).

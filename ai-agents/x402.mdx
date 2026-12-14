@@ -103,11 +103,12 @@ Amounts were captured on 2026-10-23 and re-checked on 2026-12-07 (unchanged); th
 | `GET /v2/transactions/deposit/{userAddress}/{network}/{vaultId}?assetAddress=…&amount=…` | exact, batch-settlement | 10000 | $0.010 |
 | `GET /v2/transactions/rewards/context/{userAddress}` | exact, batch-settlement | 6000 | $0.006 |
 | `GET /v2/portfolio/best-deposit-options/{userAddress}` (fixed; no `perPage`) | exact, batch-settlement | 202000 | $0.202 |
+| `GET /beta/svm/detailed-vaults` (flat quote; independent of `perPage`) | exact, batch-settlement | 8000 | $0.008 |
 | `POST /beta/advanced-analytics` (empty body, default `perPage`) | upto, exact, batch-settlement | 1302000 (maximum) | up to $1.302 |
 | `POST /beta/advanced-analytics?perPage=5` | upto, exact, batch-settlement | 132000 (maximum) | up to $0.132 |
 | `GET /v2/health` | free (200 with no key) | — | $0 |
 
-The x402 price is defined in code as the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). On per-item endpoints that accept `perPage`, the x402 quote is calculated for the full `perPage` you request (this is the maximum with `upto`, and the flat charge with `exact`; API keys are charged per returned item `itemsOnPage` instead). For example, `/v2/detailed-vaults` costs 1 + 3 per vault: `(1 + 3 × 50) × 2000 = 302000`, and `3002000` ($3.002) at `perPage=500`; borrow market lists cost 1 + 5 per market (`251` credits / `$0.502` max at default `perPage=50`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and always quotes a fixed 101 credits (`202000`, $0.202), `exact` + `batch-settlement` only (no `upto`). `/beta/svm/detailed-vaults` is also `exact` + `batch-settlement` only (no `upto`). `upto` is offered — and listed first in `accepts[]` — on `/v2/vaults` and `/v2/assets` (both flat-priced at 2000 regardless of `perPage`), `/v2/detailed-vaults`, all five `/v2/historical/*` routes, `/v2/historical-benchmarks/{network}`, borrow market lists and borrow historical, `POST /beta/advanced-analytics` (list and single), `/beta/amm/deep/detailed-vaults`, and `/beta/fixed-term/`. Always pay the amount in `accepts[].amount`.
+The x402 price is defined in code as the endpoint's credit cost on [Credits](/plans/credits) × $0.002, the pay-as-you-go credit price (2000 USDC base units per credit). On per-item endpoints that accept `perPage`, the x402 quote is calculated for the full `perPage` you request (this is the maximum with `upto`, and the flat charge with `exact`; API keys are charged per returned item `itemsOnPage` instead). For example, `/v2/detailed-vaults` costs 1 + 3 per vault: `(1 + 3 × 50) × 2000 = 302000`, and `3002000` ($3.002) at `perPage=500`; borrow market lists cost 1 + 5 per market (`251` credits / `$0.502` max at default `perPage=50`). `/v2/portfolio/best-deposit-options/{userAddress}` has no `perPage` and always quotes a fixed 101 credits (`202000`, $0.202), `exact` + `batch-settlement` only (no `upto`). `/beta/svm/detailed-vaults` is also `exact` + `batch-settlement` only (no `upto`) and currently quotes a flat 4 credits (`8000`, $0.008) regardless of `perPage`. `upto` is offered — and listed first in `accepts[]` — on `/v2/vaults` and `/v2/assets` (both flat-priced at 2000 regardless of `perPage`), `/v2/detailed-vaults`, all five `/v2/historical/*` routes, `/v2/historical-benchmarks/{network}`, borrow market lists and borrow historical, `POST /beta/advanced-analytics` (list and single), `/beta/amm/deep/detailed-vaults`, and `/beta/fixed-term/`. Always pay the amount in `accepts[].amount`.
 
 ### Which endpoints are payable
 
@@ -137,7 +138,7 @@ const MAX_PER_REQUEST = 50_000n; // 0.05 USDC in base units
 const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
   schemes: [
     { network: "eip155:8453", client: new ExactEvmScheme(account) },
-    { network: "eip155:8453", client: new UptoEvmScheme(account) }, // needed for /v2/historical/*
+    { network: "eip155:8453", client: new UptoEvmScheme(account) }, // optional: pay per returned item on upto routes (requires Permit2 approval)
   ],
   // Refuse any offer above the cap. The library also applies its own default cap of $1 per payment.
   policies: [(_x402Version, requirements) => requirements.filter((r) => BigInt(r.amount) <= MAX_PER_REQUEST)],
@@ -175,7 +176,7 @@ signer = EthAccountSigner(Account.from_key(os.environ["AGENT_PRIVATE_KEY"]))
 
 client = x402ClientSync()
 client.register("eip155:8453", ExactEvmScheme(signer=signer))
-client.register("eip155:8453", UptoEvmScheme(signer=signer))  # needed for /v2/historical/*
+client.register("eip155:8453", UptoEvmScheme(signer=signer))  # optional: pay per returned item on upto routes (requires Permit2 approval)
 client.register_policy(max_amount(50_000))  # refuse offers above 0.05 USDC (base units)
 
 session = wrapRequestsWithPayment(requests.Session(), client)
@@ -213,4 +214,4 @@ The previous version of this page imported `wrapAxios` from `x402/axios` and `Cl
 - [Credits](/plans/credits): credit cost per endpoint (the x402 price is credits × $0.002)
 - [MCP server](/ai-agents/mcp-server): needs an API key; no x402
 
-_Last updated: 2026-12-09. Facts on this page were checked against the live API on 2026-12-09._
+_Last updated: 2026-12-14. Facts on this page were checked against the live API on 2026-12-14._
