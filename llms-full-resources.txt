@@ -147,7 +147,7 @@ Use Vaults.fyi to:
   
 
   [Monetization](#monetize-yield-integrations): 
-    Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+    Work with Vaults.fyi to configure partner deposit fee splits or commercial TVL attribution rebates without deploying custom smart contracts.
   
 
 
@@ -166,7 +166,7 @@ Most teams start by fetching vault data. The later steps are optional modules yo
     Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
   
   **Optional: track attributed TVL**
-    Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
+    Transactions generated through Vaults.fyi include TVL tracking automatically when your API key has an attribution suffix (`tx_suffix`) configured, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, fetch your key's suffix from `GET /v2/transactions/suffix/{userAddress}/{vaultId}` (1 credit) and append it to the calldata instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
   
   **Optional: track positions**
     Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
@@ -185,28 +185,24 @@ All transaction payloads route funds directly from the user's wallet to the targ
 - Full UX control stays with your app
 
 **Note:** 
-  Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+  Both externally owned accounts (EOAs) and smart wallets are supported. Smart wallets can batch multi-step flows (such as token approval and deposit) into a single atomic user operation.
 
 
 ## Monetize yield integrations
 
-You can attach fees to any deposit or withdrawal routed through your app. The API supports multiple fee structures so you can design the model that fits your business.
+Teams monetize embedded yield in two ways — commercial TVL attribution and partner-configured deposit fee splits — without deploying or auditing custom wrapper contracts.
 
 
-  [Flat fees](#monetize-yield-integrations): 
-    Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
+  [Attributed TVL & rebates](/concepts/tvl-attribution): 
+    Measure retained balances and vault-level flows attributed to your API key to support revenue-share and ecosystem rebate agreements.
   
 
-  [Performance fees](#monetize-yield-integrations): 
-    Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  [Partner deposit fee splits](#monetize-yield-integrations): 
+    Configure proportional deposit-time ERC-20 fee transfers alongside vault deposit actions for approved partner keys.
   
 
 
-Fee logic is implemented directly in the API payload. No custom smart contract development required. For bespoke fee modules, the Vaults.fyi team works with you to design and validate the implementation.
-
-**Tip:** 
-  With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
-
+Partner fee splits are configured with the Vaults.fyi team rather than through self-serve API parameters. Reach out to design and validate an attribution or fee setup for your wallet or app.
 
 ## Who's already using this
 
@@ -574,7 +570,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Vault | A yield-bearing product users deposit into and withdraw from (ERC-4626 vault, lending market, staking token, RWA token). | `data[]` items | `GET /v2/detailed-vaults`, `GET /v2/detailed-vaults/{network}/{vaultId}` | — |
 | vaultId | The identifier used in every `{vaultId}` path parameter. Usually the contract address; can be a non-address id (for example `0x5597...378c-25`). Copy it, never construct it. | `vaultId` | `GET /v2/detailed-vaults`, `GET /v2/vaults` | string |
 | Vault address | The vault contract address. Not always equal to `vaultId`. | `address` | same as above | `0x` address |
-| Network | The chain a vault is on. Send the slug or the CAIP-2 id; a bare chain id or `ethereum` is rejected (use `mainnet`). | `network.name`, `network.networkCaip`, `network.chainId`; params `network`, `allowedNetworks` | `GET /v2/networks` | slug (`base`) or CAIP-2 (`eip155:8453`) |
+| Network | The chain a vault is on. Send the slug or the CAIP-2 id (`/v2/borrow/*` accepts slugs only; CAIP-2 returns 400); a bare chain id or `ethereum` is rejected (use `mainnet`). | `network.name`, `network.networkCaip`, `network.chainId`; params `network`, `allowedNetworks` | `GET /v2/networks` | slug (`base`) or CAIP-2 (`eip155:8453`) |
 | Default network scope | The four networks searched when `allowedNetworks` is omitted: `base`, `mainnet`, `arbitrum`, `optimism`. Applies to detailed-vaults and portfolio list endpoints, not to `GET /v2/vaults`. | `allowedNetworks` (repeat the key per value) | `GET /v2/detailed-vaults`, `GET /v2/portfolio/positions/{userAddress}` and other portfolio lists | — |
 | Asset (deposit asset, underlying) | The token users deposit and withdraw. TVL and balances are denominated in it. | `asset.address`, `asset.symbol`, `asset.decimals`, `asset.assetCaip` | detailed-vault, portfolio and transaction responses | `assetCaip` is CAIP-19 |
 | Asset group | Denomination class of an asset; picks the benchmark (`USD` → `code=usd`, `ETH` → `code=eth`). | `asset.assetGroup` | detailed-vault responses | `USD`, `ETH`, `BTC`, `EURO`, `OTHER` |
@@ -642,7 +638,7 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Transaction context | Pre-flight state for one wallet and vault: next actions, balances, pending requests. Call it first. | `currentDepositStep`, `depositSteps[]`, `currentRedeemStep`, `redeemSteps[]`, `asset.balanceNative`, `pendingRequests`, `vaultSpecificData` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
 | Action | The operation to build. | path param `action`: `deposit`, `request-deposit`, `claim-deposit`, `redeem`, `start-redeem-cooldown`, `request-redeem`, `claim-redeem`, `claim-rewards` | `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | — |
 | Redeem | The vault withdrawal action. MCP tools call it "withdraw"; in the borrow API `withdraw` means removing supplied assets from a borrow market. | `redeem` | same | — |
-| Amount | How much to deposit or withdraw. A decimal such as `1.5` returns 400. `all=true` acts on the whole position. | query params `amount`, `all`; required `assetAddress` | same | integer string, base units. Deposits: asset units. `redeem` / `request-redeem`: vault-share (LP) units on most vaults; asset units on asset-based lending markets such as Aave and Compound v3 |
+| Amount | How much to deposit or withdraw. A decimal such as `1.5` returns 400. `all=true` acts on the whole position. | query params `amount`, `all`; required `assetAddress` | same | integer string, base units. Deposits: asset units. `redeem` / `request-redeem`: vault-share (LP) units on most vaults (including Aave v4 Tokenization Spoke); asset units on asset-based lending markets (Aave v3, Aave v4 Standard Spoke, Compound v3) |
 | Payload (actions) | The unsigned transactions to sign and send **in order**, waiting for each receipt. `tx.value` is omitted for ERC-20 actions (treat as 0). | `currentActionIndex`, `actions[].name`, `actions[].tx.to`, `actions[].tx.chainId`, `actions[].tx.data`, `actions[].tx.value` | same | `chainId` number; `value` wei string when present |
 | Queued withdrawal | A withdrawal that must be requested, then claimed after the vault processes it: `request-redeem` → poll context until `pendingRequests.redeems[].status` is `ready` → `claim-redeem`. | `pendingRequests.redeems[].status` (`pending`, `ready`), `pendingRequests.redeems[].estimatedResolution` | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}` | — |
 | Cooldown | A waiting period some vaults require before claiming a withdrawal: `start-redeem-cooldown`, then `claim-redeem` when ready. | `vaultSpecificData.cooldownData.status`, `pendingRequests.redeems[].status` | same | — |
@@ -657,8 +653,9 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | - | - | - | - | - |
 | Borrow market | A lending market where users supply and borrow assets. | `marketId`, `assetsData[]` | `GET /v2/borrow/markets/` | — |
 | marketAssetId | The asset id inside a market: usually the token address, or `<address>-<identifier>` on protocols such as Aave V4 and Euler. | `assetsData[].marketAssetId`; path param `marketAssetId` | same | string (address or `<address>-<id>`) |
-| Supply / borrow rate | Current annual rates for suppliers and borrowers. | `supplyRate`, `borrowRate`, `utilizationRate` | same | decimal fraction |
-| Health factor, LTV | Liquidation safety of a wallet's market position. | `healthFactor`, `ltv` | `GET /v2/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
+| positionId | Borrow position identifier (`eip155:<chainId>:<protocolKey>:<id>`). De-duplicate across markets by `(positionId, asset.address)` because Fluid shares one market-level `positionId` across collateral and debt. | `data[].assets[].positionId` | `GET /v2/borrow/portfolio/positions/{userAddress}` | opaque string |
+| Supply / borrow rate | Current annual rates for suppliers and borrowers. | `supplyRate`, `borrowRate`, `utilizationRate` | `GET /v2/borrow/markets/` | decimal fraction |
+| Health factor, LTV | Liquidation safety of a wallet's market position (wallet-wide list returns markets with outstanding debt only). | `healthFactor`, `ltv` | `GET /v2/borrow/portfolio/positions/{userAddress}` | number; decimal fraction |
 | Borrow actions | Actions for borrow markets. | path param `action`: `supply`, `withdraw`, `borrow`, `repay` | `GET /v2/borrow/markets/transactions/{action}/{userAddress}/{network}/{marketId}/{marketAssetId}` | `amount` in base units |
 
 ## API mechanics
@@ -666,10 +663,10 @@ Field paths use dots for nesting and `[]` for arrays. `<window>` is one of `1hou
 | Term | Definition | Field(s) / parameter | Endpoint | Unit |
 | - | - | - | - | - |
 | API key | REST credential. Send it in `x-api-key`. The MCP server instead uses `Authorization: Bearer <key>`, which REST does not accept. | header `x-api-key` | all REST endpoints except `GET /v2/health` | — |
-| x402 | Pay-per-request access without a key. A request with no key returns HTTP 402 with a payment challenge. | `x402Version`, `accepts[].amount`, `accepts[].scheme`, `accepts[].network`, `accepts[].asset` | any paid endpoint without a key | `accepts[].amount`: USDC base units (`"2000"` = $0.002) |
+| x402 | Pay-per-request access without a key. A request with no key returns HTTP 402 with a payment challenge. | `x402Version`, `accepts[].amount`, `accepts[].scheme`, `accepts[].network`, `accepts[].asset` | any payable v2 or beta endpoint without a key (all priced `/v2/*` except `/v2/nrt/*`, plus all `/beta/*`) | `accepts[].amount`: USDC base units (`"2000"` = $0.002) |
 | Credits | Units each request costs against your plan. | — | see [Credits](/plans/credits) | credits per call |
-| Rate-limit headers | Remaining quota on authenticated responses. | headers `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset` | authenticated responses | requests; seconds |
-| Pagination | List responses: read `nextPage`; it is **absent** (not `null`) on the last page; no total count. | `itemsOnPage`, `nextPage`, `data`; params `page` (from 0), `perPage` (default 50, max 5000) | `GET /v2/detailed-vaults`, `GET /v2/vaults`, `GET /v2/historical/{network}/{vaultId}` and other lists | — |
+| Rate-limit headers | Remaining quota on authenticated responses. | headers `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset` | authenticated responses (absent on 401, 402, 403, route-404, `/v2/health`) | requests; seconds |
+| Pagination | List responses: read `nextPage`; it is **absent** (not `null`) on the last page; no total count. | `itemsOnPage`, `nextPage`, `data`; params `page` (from 0), `perPage` (default 50; max 5000 on vault/asset lists, 20000 on historical, 1000 on borrow markets) | `GET /v2/detailed-vaults`, `GET /v2/vaults`, `GET /v2/historical/{network}/{vaultId}` and other lists | — |
 | Soft errors | Unrecognised filter values return HTTP 200 with fewer results and the value echoed here. | `errors.unsupportedNetworks`, `errors.unsupportedAssets`, `errors.unsupportedProtocols` | list and portfolio endpoints | — |
 | Array parameter | Multi-value query parameter. Repeat the key (`allowedNetworks=base&allowedNetworks=arbitrum`); a comma list returns 0 results. | `allowedNetworks`, `allowedAssets`, `allowedProtocols`, `tags`, `curators`, `claimIds` | all list endpoints | — |
 | Stability level | `/v2` is generally available; `/beta` works but may change; `/alpha` is experimental. | path prefix | — | see [Versioning](/api-reference/versioning) |
