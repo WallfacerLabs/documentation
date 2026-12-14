@@ -30,7 +30,7 @@ Each successful call costs its normal price ([credits](/plans/credits)). Request
 | 401 | Invalid key, key without Pro on a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*` (message says "required") | No |
 | 402 | **No `x-api-key` header** on a payable v2 or beta endpoint: an x402 payment challenge | No: add the key, or pay via [x402](/ai-agents/x402) |
 | 403 | Credits exhausted (Enterprise keys skip this check) | No: top up |
-| 404 | Unknown route, or NRT vault / borrow market / beta resource not found | No |
+| 404 | Unknown route, or NRT vault / borrow market / beta resource / historical asset / benchmark / unindexed vault events not found | No |
 | 429 | Rate limit exceeded (every 429 carries `Retry-After`) | Yes, after `Retry-After` (or `x-ratelimit-reset`) |
 | 500 | Server error | No (at most once) |
 | 502, 503, 504 | Upstream unavailable or timeout | Yes, with backoff |
@@ -76,7 +76,7 @@ x-ratelimit-reset: 60
 
 - The 402 body is an x402 v2 challenge. On `/v2/detailed-vaults`, `upto` is listed first (`accepts[0].scheme` is `"upto"`, followed by `"exact"` and `"batch-settlement"`), and `accepts[0].amount` is the maximum price in USDC base units: 8000 = $0.008 for `perPage=1`.
 - The comma-joined array returned **200** with zero results and the whole string in `errors.unsupportedNetworks`.
-- Rate-limit headers on that key: 600 requests per 60-second window. They are absent on 401, 402 and route-404 responses.
+- Rate-limit headers on that key: 600 requests per 60-second window. They are absent on 401, 402, 403 and route-404 responses.
 
 ## Python wrapper
 

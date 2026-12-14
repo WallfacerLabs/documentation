@@ -47,7 +47,7 @@ r = requests.get(
 )
 r.raise_for_status()
 for v in r.json()["data"]:
-    print(v["name"], v["apy"]["7day"]["total"], v["score"]["vaultScore"])
+    print(v["name"], v["apy"]["7day"]["total"], (v.get("score") or {}).get("vaultScore"))
 ```
 
 ```typescript
@@ -59,7 +59,7 @@ url.search = new URLSearchParams({
 const res = await fetch(url, { headers: { "x-api-key": process.env.VAULTSFYI_API_KEY! } });
 if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
 const body = await res.json();
-for (const v of body.data) console.log(v.name, v.apy["7day"].total, v.score.vaultScore);
+for (const v of body.data) console.log(v.name, v.apy["7day"].total, v.score?.vaultScore);
 ```
 
 Response (real capture from 2026-10-23, trimmed to one vault and selected fields):

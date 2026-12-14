@@ -27,7 +27,7 @@ This formula reproduces `score.vaultScore` exactly (to floating-point precision)
 | Protocol integrity | 45% | `score.protocolTvlScore` | How much TVL the protocol has secured and for how long (log-scaled, so a few huge protocols do not dominate). $500M held for two years scores higher than $500M held for a week. |
 | Pool diagnostics | 25% | `score.vaultTvlScore` | The same TVL-over-time measure applied to this specific vault or pool. Aave v3 USDT ($5B) and Aave v3 pyUSD ($12M) on mainnet score differently. |
 | Community adoption | 15% | `score.holderScore` | Number of unique holders (uses holder count only, not holder distribution). |
-| Underlying asset reliability | 15% | `score.assetScore` | Peg stability, ±2% onchain liquidity depth and CEX/DEX volume of the deposit asset. |
+| Underlying asset reliability | 15% | `score.assetScore` | Four sub-pillars on the deposit asset: ±2% exit liquidity depth including PSM reserves (40%), market cap (25%), 90-day peg stability (20%) and DeFi TVL adoption (15%). Native ETH/WETH is fixed at 100; tracked vault LP tokens inherit their underlying `vaultScore`. |
 | Flag penalty | subtracted | `score.totalScorePenalty` | Point deduction from active or decaying flags (see below). |
 | Network (deprecated) | 0% | `score.networkScore` | Returned for backwards compatibility only. It is not part of the score. |
 

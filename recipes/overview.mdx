@@ -20,7 +20,7 @@ Every snippet on these pages was executed against the live API on 2026-10-23, re
 | [Build a deposit](/recipes/deposit-transaction) | Context → payload → verify → sign in order | `GET /v2/transactions/context/...`, `GET /v2/transactions/deposit/...` | 8 | T04, T22 |
 | [Redeem and queued withdrawals](/recipes/redeem-and-queued-withdrawal) | Instant `redeem`; `request-redeem` → `claim-redeem` | `GET /v2/transactions/{action}/...` | 8 per step | T13 |
 | [Claim rewards](/recipes/claim-rewards) | Claim all rewards, per network | `GET /v2/transactions/rewards/context/...`, `GET /v2/transactions/rewards/claim/...` | 8 | T12 |
-| [Near-real-time share price](/recipes/near-real-time-share-price) | Fresh share price for a deposit preview | `GET /v2/nrt/vault/{network}/{vaultId}` | not documented | T17 |
+| [Near-real-time share price](/recipes/near-real-time-share-price) | Fresh share price for a deposit preview | `GET /v2/nrt/vault/{network}/{vaultId}` | 1 (4 with detailed vault) | T17 |
 | [Handle errors and retries](/recipes/handle-errors-and-retries) | 402 vs 401 vs 403, 400 issues, soft errors, rate limits, backoff | any | — | T05, T15, T16 |
 | [Estimate credit cost](/recipes/estimate-credit-cost) | Monthly credits and plan for a workload | `GET /v2/detailed-vaults` | 10 | T14 |
 | [Network and vault IDs](/recipes/network-and-vault-ids) | "Ethereum" / "chain 8453" → API value; where `vaultId` comes from | `GET /v2/networks`, `GET /v2/vaults` | 2 | T19, T21 |

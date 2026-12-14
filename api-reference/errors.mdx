@@ -26,7 +26,7 @@ All requests go to `https://api.vaults.fyi` with the header `x-api-key: $VAULTSF
 | 401 | Invalid key, key without Pro on a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*` | [401](#401-invalid-api-key) | No |
 | 402 | No `x-api-key` on a payable v2 or beta endpoint (all priced `/v2/*` except `/v2/nrt/*`, plus all `/beta/*`) | [x402 challenge](#402-payment-required-no-api-key) | No, add the key or pay |
 | 403 | Credits exhausted: the key's credit balance has reached zero (Enterprise keys skip this check) | [403](#403-credits-exhausted) | No, top up |
-| 404 | Unknown route or wrong HTTP method; NRT vault, borrow market or beta resource not found | [404](#404-not-found) | No |
+| 404 | Unknown route or wrong HTTP method; NRT vault, borrow market, beta resource, unknown historical asset, missing benchmark, or unindexed vault events/returns not found | [404](#404-not-found) | No |
 | 408 | Server timeout on portfolio positions, events and returns (body `{message, errorId?}`; not observed live) | — | Yes, later, with backoff |
 | 422 | Alpha intent `getQuote` (`POST /alpha/transactions/intent/getQuote`) can return 422; request validation errors on other endpoints return 400 | — | No |
 | 429 | Rate limit exceeded | [429](#429-rate-limit-exceeded) | Yes, after `Retry-After` |
@@ -172,13 +172,13 @@ Borrow markets and some beta resources that don't exist return 404 **without** `
 { "error": "Not Found", "message": "Borrow market 0xdeadbeef-0x00 on network base not found" }
 ```
 
-Not-found handling differs by endpoint family: an unknown vault on `/v2/nrt/vault/*`, an unknown borrow market, or an unknown beta resource returns **404** without `statusCode` (for example `{"error":"Not Found","message":"Vault 0x... not found on network base"}`), while other v2 not-found cases (such as `/v2/detailed-vaults/{network}/{vaultId}`) return **400**.
+Not-found handling differs by endpoint family: an unknown vault on `/v2/nrt/vault/*`, an unknown borrow market, an unknown beta resource, an unknown asset on `/v2/historical/asset-prices`, a network without benchmark data on `/v2/benchmarks*`, or a vault without indexed user events on `/v2/portfolio/{events,total-returns}` returns **404** without `statusCode` (for example `{"error":"Not Found","message":"Vault 0x... not found on network base"}`), while other v2 not-found cases (such as `/v2/detailed-vaults/{network}/{vaultId}`) return **400**.
 
 ## 429: rate limit exceeded
 
 Not observed in the captures for these docs, which stayed far below the limit. Rate limits are set per API key in requests per minute and enforced over a 60-second window, with bursts smoothed in 10-second buckets. The per-minute limiter **does** count 400, 404 and 500 responses toward the limit (observed via `x-ratelimit-remaining` decrementing on live 400 and 404 responses).
 
-Every authenticated response (including 400, 404 and 500 responses) carries these headers:
+Every authenticated response that passes the auth and credit checks (including 400, 404 and 500 responses) carries these headers:
 
 | Header | Meaning | Observed |
 | - | - | - |
@@ -186,7 +186,7 @@ Every authenticated response (including 400, 404 and 500 responses) carries thes
 | `x-ratelimit-remaining` | Requests left in the current window | `599`, `598`, … |
 | `x-ratelimit-reset` | Seconds until the window resets | `60` down to `1` |
 
-The key used for these docs reported **600 requests per 60-second window**. That matches the pay-as-you-go and Analyst limit; Growth allows 1,200 and Builder 3,000 per minute (see [Plans and pricing](/plans/overview#rate-limits)). The headers are absent on 401, 402, route-404 and `/v2/health` responses.
+The key used for these docs reported **600 requests per 60-second window**. That matches the pay-as-you-go and Analyst limit; Growth allows 1,200 and Builder 3,000 per minute (see [Plans and pricing](/plans/overview#rate-limits)). The headers are absent on 401, 402, 403, route-404 and `/v2/health` responses.
 
 Every 429 response carries a `Retry-After` header in seconds. Its body has one of two shapes, depending on which limiter tripped. A short burst usually trips the 10-second limiter:
 
@@ -272,7 +272,7 @@ Python (tested live on 2026-10-23 against a 400 validation error, a 400 not-foun
 ```python
 import json, os, random, time, requests
 
-RETRYABLE = {429, 502, 503, 504}
+RETRYABLE = {408, 429, 502, 503, 504}
 
 class VaultsFyiError(Exception):
     def __init__(self, status, body):
@@ -314,7 +314,7 @@ except VaultsFyiError as e:
 TypeScript (Node 18+, tested live the same way):
 
 ```typescript
-const RETRYABLE = new Set([429, 502, 503, 504]);
+const RETRYABLE = new Set([408, 429, 502, 503, 504]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class VaultsFyiError extends Error {

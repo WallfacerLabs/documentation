@@ -7,7 +7,7 @@ description: "Features in testing. More stable than Alpha, but may still change 
   Beta endpoints are functional and tested but not yet part of the stable API. Interfaces may change before general availability. Not recommended for production use without monitoring.
 </Warning>
 
-Beta features are accessible using your existing API key. The endpoints below cover product areas that are being validated before general availability.
+Beta endpoints require a Pro API key (included on portal Pay-as-you-go and subscription plans; keys without Pro return 401) or keyless payment via [x402](/ai-agents/x402) (requests without an API key return a 402 payment offer). The endpoints below cover product areas that are being validated before general availability.
 
 Where an endpoint supports `allowedProtocols` or `disallowedProtocols`, each value may be either a broad protocol name or a full [protocol ID](/concepts/supported-protocols#protocol-names-and-ids) for one product and version.
 
@@ -108,4 +108,4 @@ Measure user returns over a selected time window instead of only showing lifetim
 |------------|-------------|-----------------|
 | Measure user returns over a selected time window | `GET /beta/portfolio/partial-returns/{userAddress}/{network}/{vaultId}` | Path: `userAddress`, `network`, `vaultId`. Query: `fromTimestamp`. Optional query: `toTimestamp` |
 
-Beta endpoints require an API key. [Sign up](https://portal.vaults.fyi/signup) to get started, then watch the [changelog](/resources/changelog) for changes before general availability.
+Beta endpoints require a Pro API key or keyless [x402](/ai-agents/x402) payment. [Sign up](https://portal.vaults.fyi/signup) to get started, then watch the [changelog](/resources/changelog) for changes before general availability.

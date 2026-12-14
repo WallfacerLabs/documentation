@@ -68,15 +68,15 @@ Real response (2026-10-23, `GET /v2/borrow/markets/?allowedNetworks=base&perPage
 }
 ```
 
-List endpoints are paginated (`page`, `perPage`, `nextPage` absent on the last page). Filters: `allowedNetworks`, `allowedCollateralAssets`, `allowedBorrowAssets`, `allowedProtocols`, `minTvl`, `maxTvl` and their `disallowed*` counterparts; repeat the key for multiple values.
+List endpoints are paginated (`page`, `perPage` max 1000, `nextPage` absent on the last page). Filters: `allowedNetworks`, `allowedCollateralAssets`, `allowedBorrowAssets`, `allowedProtocols`, `minTvl`, `maxTvl` and their `disallowed*` counterparts; asset filters accept symbol, name, or `0x` address, and array filters repeat the key for multiple values.
 
 ## Positions
 
 `GET /v2/borrow/portfolio/positions/{userAddress}` returns `data[]` per market with `ltv`, `healthFactor` and `assets[]` (`suppliedNative`/`suppliedUsd`, `borrowedNative`/`borrowedUsd`, `collateralEnabled`, `positionId`; native amounts in asset base units). Position responses can also include the protocol's logo, URL and description.
 
-- The wallet-wide list includes **both positions with debt and supply-only positions**. Positions are not sorted unless you pass `sortBy=balanceUsd`.
+- The wallet-wide list (`GET /v2/borrow/portfolio/positions/{userAddress}`) returns **only markets with outstanding debt** (`borrowedNative > 0`), including supplied collateral assets within those debt-bearing markets. To read zero-debt supply-only positions, call the single-market (`.../{network}/{marketId}`) or single-asset (`.../{marketAssetId}`) position endpoints. Positions are not sorted unless you pass `sortBy=balanceUsd`.
 - Filtering out an asset via asset filters or `minUsdAssetValueThreshold` (default 1 USD) affects which positions remain.
-- When combining results across markets, de-duplicate by `assets[].positionId`: the same economic position can appear in more than one market. Treat `positionId` as an opaque string.
+- When combining results across markets, de-duplicate by `(assets[].positionId, assets[].asset.address)` rather than `positionId` alone: the same economic position can appear in more than one market, and Fluid shares one market-level `positionId` across collateral and debt assets in a market. Treat `positionId` as an opaque string.
 - `assets[].balanceNative` / `balanceUsd` are the wallet's idle token balance (on 2026-10-23 the USDC entry showed `78995979`, the same as the wallet's idle USDC), not the supplied or borrowed amount. Use `suppliedNative` and `borrowedNative` for position size.
 
 ## Transactions

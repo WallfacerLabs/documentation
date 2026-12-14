@@ -110,7 +110,7 @@ Before signing, check every action:
 4. The approval amount equals the deposit amount (`0xf4240` = 1,000,000 above).
 5. The user has confirmed the action, amount and vault.
 
-Then send `actions[0]`, wait for its receipt, send `actions[1]`, and so on. Never send them in parallel: the deposit fails if the approval is not mined. After the last receipt, call the context endpoint again to confirm the new state. Full checklist: [Transaction safety](/ai-agents/transaction-safety).
+Then slice from `currentActionIndex` (`actions.slice(currentActionIndex)`, skipping any already-satisfied approval step), send each remaining action in order, and wait for its receipt before sending the next. Never send them in parallel: the deposit fails if the approval is not mined. After the last receipt, call the context endpoint again to confirm the new state. Full checklist: [Transaction safety](/ai-agents/transaction-safety).
 
 ### Complete example (TypeScript, viem)
 
@@ -134,12 +134,12 @@ const action = ctx.currentDepositStep;                           // "deposit"
 const q = new URLSearchParams({ assetAddress: ctx.asset.address, amount: amount.toString() });
 const res = await fetch(`${API}/v2/transactions/${action}/${user}/${network}/${vaultId}?${q}`, { headers: H });
 if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-const { actions } = await res.json();
+const { actions, currentActionIndex } = await res.json();
 
-// 3. Sign and send in order, waiting for each receipt
+// 3. Sign and send from currentActionIndex in order, waiting for each receipt
 const wallet = createWalletClient({ chain: base, transport: custom((globalThis as any).ethereum) });
 const reader = createPublicClient({ chain: base, transport: http() });
-for (const a of actions) {
+for (const a of actions.slice(currentActionIndex)) {
   if (a.tx.chainId !== base.id) throw new Error("unexpected chainId");
   const hash = await wallet.sendTransaction({
     account: user, to: a.tx.to, ...(a.tx.data !== undefined ? { data: a.tx.data } : {}),
@@ -166,7 +166,8 @@ assert amount <= int(ctx["asset"]["balanceNative"]), "amount exceeds wallet bala
 r = requests.get(f"{API}/v2/transactions/{ctx['currentDepositStep']}/{user}/{network}/{vault_id}",
                  headers=H, params={"assetAddress": ctx["asset"]["address"], "amount": str(amount)})
 r.raise_for_status()
-for a in r.json()["actions"]:                                   # sign + send in order, wait for each receipt
+body = r.json()
+for a in body["actions"][body["currentActionIndex"]:]:          # sign + send in order, wait for each receipt
     tx = {"to": a["tx"]["to"], "chainId": a["tx"]["chainId"],
           "value": int(a["tx"].get("value", "0"))}           # value is omitted for ERC-20 actions
     if "data" in a["tx"]:                                         # data is omitted on value-only native-ETH deposits
@@ -191,7 +192,7 @@ Call `redeem` with `amount` or `all=true`. Real response (2026-10-23, `GET /v2/t
 When `currentRedeemStep` is `request-redeem`, the vault has a withdrawal queue:
 
 1. **Request.** Call `GET /v2/transactions/request-redeem/{userAddress}/{network}/{vaultId}?assetAddress=<asset>&amount=<amount>` (or `all=true`), then sign and send the actions in order.
-2. **Wait.** Poll the context endpoint. Read `pendingRequests.redeems[]` (`pendingRequests` is never `null`; it is absent or holds empty arrays when there are no requests): `status` is `pending` until the vault processes the request, then `ready`. `estimatedResolution` gives an estimate when the protocol exposes one. Some vaults expose state in `vaultSpecificData` instead (for example `vaultSpecificData.claimData` or `vaultSpecificData.cooldownData.status`). **Do not rely on `currentRedeemStep === "claim-redeem"` alone**: Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`. Require **both** `currentRedeemStep === "claim-redeem"` and a `pendingRequests.redeems[]` entry with `status === "ready"` before calling `claim-redeem`. You don't pass claim IDs: the claim payload finds claimable requests on-chain. `vaultSpecificData` timestamps such as `withdrawalStart` and `withdrawalEnd` are Unix seconds.
+2. **Wait.** Poll the context endpoint. Read `pendingRequests.redeems[]` (`pendingRequests` is never `null`; it is absent or holds empty arrays when there are no requests): `status` is `pending` until the vault processes the request, then `ready`. `estimatedResolution` gives an estimate when the protocol exposes one, and timestamps on `pendingRequests.redeems[]` (such as `requestTimestamp`, `estimatedResolution`, `withdrawalStart` and `withdrawalEnd`) are Unix seconds. Some vaults expose state in `vaultSpecificData` instead (for example `vaultSpecificData.claimData` or `vaultSpecificData.cooldownData.status`), and solver-fulfilled queues (such as Veda/BoringVault and Nexus Mutual) list only `redeemSteps: ["request-redeem"]` because withdrawals settle asynchronously without a `claim-redeem` call. **Do not rely on `currentRedeemStep === "claim-redeem"` alone**: Ethena reports `currentRedeemStep: "claim-redeem"` while the request is still `pending`. Require **both** `currentRedeemStep === "claim-redeem"` and a `pendingRequests.redeems[]` entry with `status === "ready"` before calling `claim-redeem`. You don't pass claim IDs: the claim payload finds claimable requests on-chain.
 3. **Claim.** Call `GET /v2/transactions/claim-redeem/{userAddress}/{network}/{vaultId}?assetAddress=<asset>&all=true`, then sign and send.
 
 Vaults with a cooldown (such as Aave Umbrella and Yearn V3) use `start-redeem-cooldown` first, then `claim-redeem` once the cooldown is ready.
@@ -202,8 +203,8 @@ Vaults with a cooldown (such as Aave Umbrella and Yearn V3) use `start-redeem-co
 
 For `redeem` and `request-redeem`, `amount` is passed to the vault contract unchanged, so its unit is the one the contract expects:
 
-- **Most vaults** (ERC-4626, ERC-7540, Ethena, Veda): vault-share (LP-token) base units, `lpToken.decimals`.
-- **Asset-based lending markets** such as Aave and Compound v3: underlying-asset base units, `asset.decimals`.
+- **Most vaults** (ERC-4626, ERC-7540, Ethena, Veda, Aave v4 Tokenization Spoke): vault-share (LP-token) base units, `lpToken.decimals`.
+- **Asset-based lending markets** (Aave v3, Aave v4 Standard Spoke, Compound v3): underlying-asset base units, `asset.decimals`.
 
 The REST spec's description ("Amount of the asset") is wrong for share-based vaults. Prefer `all=true` for full withdrawals, and decode the calldata before signing a partial one.
 

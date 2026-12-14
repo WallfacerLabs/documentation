@@ -53,7 +53,7 @@ Authenticated responses, including most error responses, carry:
 | `x-ratelimit-remaining` | Requests left in the current window |
 | `x-ratelimit-reset` | Seconds until the window resets |
 
-The headers are absent on 401 and 402 responses, on unknown-route 404s and on the public `/v2/health` endpoint.
+The headers are absent on 401, 402 and 403 responses, on unknown-route 404s and on the public `/v2/health` endpoint.
 
 When you exceed the limit the API returns HTTP 429 with a `Retry-After` header in seconds. Wait that long (or `x-ratelimit-reset` seconds) before retrying, and slow down before `x-ratelimit-remaining` reaches 0. Backoff code is on [Errors and rate limits](/api-reference/errors#retry-policy-and-backoff-code).
 

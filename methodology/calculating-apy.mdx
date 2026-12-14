@@ -49,12 +49,12 @@ const sevenDayPct = vault.apy["7day"].total * 100;   // 3.16
 
 Every yield-bearing vault issues shares. As the vault earns, the assets behind each share grow, so the share price rises. vaults.fyi reads share price from chain every hour (`share price = total assets / total shares`).
 
-Between two consecutive snapshots `t - 1` and `t` separated by `Δt` seconds (`year` = 31,536,000 seconds), the single-interval return `r_t = (share_price_t / share_price_(t-1)) - 1` annualises as:
+Between two consecutive snapshots `t - 1` and `t` separated by `Δt` seconds (`year` = 31,536,000 seconds), with `share_price` in normalized 1.0-par units (stored internally at `10^27` `RAY` precision):
 
-- **Compounding vaults:** `APY_t = (1 + r_t) ^ (year / Δt) - 1`
-- **Non-compounding (simple-interest) vaults:** `APY_t = r_t × (year / Δt)`
+- **Compounding vaults:** `APY_t = (1 + r_t) ^ (year / Δt) - 1`, where `r_t = (share_price_t / share_price_(t-1)) - 1`
+- **Non-compounding (simple-interest) vaults:** `APY_t = Δp_t × (year / Δt)`, where `Δp_t = share_price_t - share_price_(t-1)` (normalized to 1.0 par rather than divided by `share_price_(t-1)`, because simple interest does not compound on prior accrued yield)
 
-This single-interval formula produces **`1hour` APY** directly when two consecutive snapshots are 1 hour ± 5 minutes apart (otherwise `1hour` is omitted). Multi-hour trailing windows (**`1day`, `7day`, `30day`, `90day`**) do **not** apply that formula to only the window's first and last share prices — instead, they aggregate every consecutive interval inside the window using TVL-weighted averaging (see [Adjusting for TVL changes](#adjusting-for-tvl-changes) below).
+This single-interval formula produces **`1hour` APY** directly when two consecutive snapshots are 1 hour ± 5 minutes apart (otherwise the database stores `NULL` for `1hour`; `GET /v2/detailed-vaults*` excludes rows where `1hour` is `NULL`, so `apy["1hour"]` is always present on detailed-vault responses). Multi-hour trailing windows (**`1day`, `7day`, `30day`, `90day`**) do **not** apply that formula to only the window's first and last share prices — instead, they aggregate every consecutive interval inside the window using TVL-weighted averaging (see [Adjusting for TVL changes](#adjusting-for-tvl-changes) below).
 
 How share price is read for each vault type (ERC-4626, rebasing, LST, staking, RWA) is in [Indexing onchain data](/methodology/indexing-onchain-data).
 
@@ -78,7 +78,7 @@ weight_t = minTVL_t × Δt
 ```
 
 - **Compounding vaults:** weighted geometric mean of per-interval annualised returns `(share_price_t / share_price_(t-1)) ^ (year / Δt)` using `weight_t`, minus 1.
-- **Non-compounding vaults:** `Σ(Δp_t · minTVL_t) / Σ(minTVL_t · Δt / year)`, where `Δp_t = (share_price_t / share_price_(t-1)) - 1`.
+- **Non-compounding vaults:** `Σ(Δp_t · minTVL_t) / Σ(minTVL_t · Δt / year)`, where `Δp_t = share_price_t - share_price_(t-1)` (in normalized 1.0-par units).
 
 This matters most for new vaults and vaults with sudden large deposits.
 

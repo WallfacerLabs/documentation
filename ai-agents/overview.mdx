@@ -19,13 +19,15 @@ Facts every surface depends on:
 |---|---|---|---|
 | Find and rank vaults | `GET /v2/detailed-vaults` | `vaults_search` | Defaults to 4 networks (`base`, `mainnet`, `arbitrum`, `optimism`) and `minTvl` 100000 USD. Sort ascending by default: send `sortOrder=desc` to rank. |
 | One vault's APY, TVL, score, warnings | `GET /v2/detailed-vaults/{network}/{vaultId}` | `vault_details` | APY is a decimal fraction: `0.0551` = 5.51%, net of fees. |
+| Near-real-time vault totals & share price | `GET /v2/nrt/vault/{network}/{vaultId}` (and `/sharePrice`, `/totalAssets`, `/totalSupply`, `/underlyingAssetPrice`) | `vault_realtime_metrics` | Requires an API key (any key works; not offered over x402). |
 | Compare with a market rate | `GET /v2/benchmarks/{network}?code=usd` (or `eth`) | `benchmark_apy` | Read `apy.<window>.total`. |
 | History (APY, TVL, share price) | `GET /v2/historical/{network}/{vaultId}` and `/apy`, `/tvl`, `/sharePrice` | `vault_history`, `vault_apy_history`, … | REST takes Unix seconds; MCP takes ISO 8601 strings. Oldest point first. |
 | A wallet's vault positions | `GET /v2/portfolio/positions/{userAddress}` | `positions` | Position size is `asset.positionValueInAsset` or `lpToken.balanceUsd`. `asset.balanceNative`/`balanceUsd` is the wallet's **idle** balance of the underlying token. |
 | A wallet's idle tokens and deposit ideas | `GET /v2/portfolio/idle-assets/{userAddress}`, `GET /v2/portfolio/best-deposit-options/{userAddress}` | `wallet_balances`, `best_deposit_options` | Results include non-transactional options. Filter them out. |
 | Deposit or withdraw | `GET /v2/transactions/context/{userAddress}/{network}/{vaultId}`, then `GET /v2/transactions/{action}/{userAddress}/{network}/{vaultId}` | `transaction_context`, then `build_vault_tx` | `userAddress` comes **before** `network`. Amounts are base-unit integer strings (`1000000` = 1 USDC). |
 | Queued (async) withdrawals | same two endpoints with `action` `request-redeem`, later `claim-redeem` | same tools | Read `currentRedeemStep` and `pendingRequests` from the context to know the next action. The API does not abstract the waiting. |
-| Claim Merkl rewards | `GET /v2/transactions/rewards/context/{userAddress}`, then `GET /v2/transactions/rewards/claim/{userAddress}?claimIds=<id>&claimIds=<id>` | `rewards`, then `build_claim_rewards` (one call per network) | Take `claimId` values from `claimable.<network>[]`. |
+| Claim Merkl rewards | `GET /v2/transactions/rewards/context/{userAddress}`, then `GET /v2/transactions/rewards/claim/{userAddress}?claimIds=<id>&claimIds=<id>` | `rewards`, then `build_claim_rewards` (one call per network) | Take `claimId` values from `claimable.<network>[]`; pass only one network's `claimIds` per MCP call. |
+| Borrow markets | `/v2/borrow/*` | none | Not on MCP; available with a Pro API key or over x402. |
 | Solana vaults | `/beta/svm/*` (Beta) | none | Not on MCP; available with a Pro API key or over x402. |
 
 What vaults.fyi does **not** do for the agent:
@@ -50,7 +52,7 @@ How to choose:
 - **The agent writes integration code** → REST API (or SDK) for the code, plus the Docs MCP or `llms.txt` to read docs. Copy endpoint paths from the OpenAPI spec, not from memory.
 - **The agent answers questions or prepares transactions in chat** → API MCP server. Its tools return JSON inside `result.content[0].text`; parse it.
 - **The agent has no API key and pays its own way** → x402 on the REST API. MCP needs a key and has no x402 option.
-- **You need Solana, Beta or Alpha endpoints** → REST API. Beta endpoints (including Solana `/beta/svm/*`) require a Pro API key or keyless x402 payment; Alpha and vault NRT (`/v2/nrt/*`) endpoints require an API key (Alpha needs a Pro key) and are not offered over x402. The MCP server has no tools for them.
+- **You need Borrow, Solana, Beta or Alpha endpoints** → REST API. The MCP server covers v2 vault discovery, near-real-time metrics (`vault_realtime_metrics`), history, benchmarks, portfolio and vault transactions, and has no tools for `/v2/borrow/*`, `/beta/*` (including Solana `/beta/svm/*`) or `/alpha/*`. Borrow and Beta endpoints require a Pro API key or keyless x402 payment; Alpha endpoints require a Pro API key (not offered over x402).
 
 ### The two `llms.txt` files
 

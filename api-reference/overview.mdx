@@ -206,7 +206,7 @@ Branch on the HTTP status first. The full catalog, with real bodies, is on [Erro
 | 401 | Invalid key, key without Pro on a Pro-gated endpoint, or no key on `/v2/nrt/*` or `/alpha/*` | No |
 | 402 | No `x-api-key` on a payable v2 or beta endpoint: x402 payment challenge | No, add the key or pay |
 | 403 | Credits exhausted (Enterprise keys skip this check) | No, top up |
-| 404 | Unknown route, wrong HTTP method, or an NRT vault, borrow market or beta resource not found | No |
+| 404 | Unknown route, wrong HTTP method, or an NRT vault, borrow market, beta resource, unknown historical asset, missing benchmark, or unindexed vault events/returns not found | No |
 | 429 | Rate limit exceeded (carries `Retry-After`) | Yes, after `Retry-After` or `x-ratelimit-reset` seconds |
 | 500 | Server error | At most once, then report |
 | 503, 504 | Upstream or gateway timeout; 504 carries `retry-after: 120` | Yes, with backoff |

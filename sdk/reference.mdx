@@ -217,7 +217,6 @@ for v in page["data"]:
 Output (2026-10-23, both SDKs):
 
 ```text
-OK getVaults                        {itemsOnPage, nextPage, data}
 Apostro Resolv USDC 152563.52 %
 Midas mLIQUIDITY 69.75 %
 ```
@@ -431,7 +430,7 @@ Trimmed response (calldata shortened; ERC-20 actions carry no `value` key):
 Python's `get_actions` always sends `simulate=false`; the parameter is deprecated and ignored by the API. `all=True` redeems the full position (redeem action only).
 
 ```typescript
-const { suffix } = await sdk.getTransactionSuffix({ path: { userAddress: USER, vaultId: VAULT_ID } }); // hex, no 0x
+const { suffix } = await sdk.getTransactionSuffix({ path: { userAddress: USER, vaultId: VAULT_ID } }); // 1 CU; hex, no 0x (requires tx_suffix on key)
 ```
 
 ## Rewards: `getRewardsTransactionsContext`, `getRewardsClaimActions`
@@ -445,7 +444,7 @@ const claimIds = Object.values(rewards.claimable).flat().map((c) => c.claimId); 
 
 ```typescript
 // Real ids only, from the rewards context. Response is keyed by network.
-const claims = await sdk.getRewardsClaimActions({ path: { userAddress: USER }, query: { claimIds } });
+const claims = claimIds.length ? await sdk.getRewardsClaimActions({ path: { userAddress: USER }, query: { claimIds } }) : {};
 ```
 
 ```python
