@@ -53,7 +53,7 @@ Use Vaults.fyi to:
   </Card>
 
   <Card title="Monetization" icon="money-bills-simple" href="#monetize-yield-integrations">
-    Attach flat or percentage-based fees to deposit and withdrawal transactions. Configure fee logic through the API without touching smart contracts.
+    Work with Vaults.fyi to configure partner deposit fee splits or commercial TVL attribution rebates without deploying custom smart contracts.
   </Card>
 </CardGroup>
 
@@ -72,13 +72,13 @@ Most teams start by fetching vault data. The later steps are optional modules yo
     Pass the payload to the user's wallet for signing. Your app broadcasts the transaction. The user interacts directly with the target protocol.
   </Step>
   <Step title="Optional: track attributed TVL">
-    Transactions generated through Vaults.fyi include TVL tracking automatically, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, append a free attribution suffix instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
+    Transactions generated through Vaults.fyi include TVL tracking automatically when your API key has an attribution suffix (`tx_suffix`) configured, so you can measure retained balances and vault-level flows in portal.vaults.fyi. If you build vault transactions yourself, fetch your key's suffix from `GET /v2/transactions/suffix/{userAddress}/{vaultId}` (1 credit) and append it to the calldata instead. Learn more in [TVL Attribution](/concepts/tvl-attribution).
   </Step>
   <Step title="Optional: track positions">
     Use the portfolio endpoints to display the user's current balance in each vault, yield earned since deposit, and estimated annual return.
   </Step>
   <Step title="Optional: add borrowing views">
-    Use the Beta borrowing API to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
+    Use the borrowing API (`/v2/borrow/*`) to show supported borrow markets, supplied and borrowed positions, risk metrics, and available supply, withdraw, borrow, or repay actions.
   </Step>
 </Steps>
 
@@ -91,28 +91,24 @@ All transaction payloads route funds directly from the user's wallet to the targ
 - Full UX control stays with your app
 
 <Note>
-  Both externally owned accounts (EOAs) and smart wallets are supported. For smart wallets, you can bundle fee transactions with the user's deposit in a single atomic operation.
+  Both externally owned accounts (EOAs) and smart wallets are supported. Smart wallets can batch multi-step flows (such as token approval and deposit) into a single atomic user operation.
 </Note>
 
 ## Monetize yield integrations
 
-You can attach fees to any deposit or withdrawal routed through your app. The API supports multiple fee structures so you can design the model that fits your business.
+Teams monetize embedded yield in two ways — commercial TVL attribution and partner-configured deposit fee splits — without deploying or auditing custom wrapper contracts.
 
 <CardGroup cols={2}>
-  <Card title="Flat fees" icon="tag" href="#monetize-yield-integrations">
-    Charge a fixed amount per deposit or withdrawal, regardless of transaction size.
+  <Card title="Attributed TVL & rebates" icon="chart-line" href="/concepts/tvl-attribution">
+    Measure retained balances and vault-level flows attributed to your API key to support revenue-share and ecosystem rebate agreements.
   </Card>
 
-  <Card title="Performance fees" icon="percent" href="#monetize-yield-integrations">
-    Take a percentage of yield earned over time, aligning your revenue with user outcomes.
+  <Card title="Partner deposit fee splits" icon="percent" href="#monetize-yield-integrations">
+    Configure proportional deposit-time ERC-20 fee transfers alongside vault deposit actions for approved partner keys.
   </Card>
 </CardGroup>
 
-Fee logic is implemented directly in the API payload. No custom smart contract development required. For bespoke fee modules, the Vaults.fyi team works with you to design and validate the implementation.
-
-<Tip>
-  With EIP-7702, you can implement fee flows for traditional EOAs without requiring users to migrate to a smart wallet. This expands your monetization reach across all wallet types.
-</Tip>
+Partner fee splits are configured with the Vaults.fyi team rather than through self-serve API parameters. Reach out to design and validate an attribution or fee setup for your wallet or app.
 
 ## Who's already using this
 

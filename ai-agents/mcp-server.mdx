@@ -1,12 +1,12 @@
 ---
 title: "MCP Server: Onchain Yield Tools for Claude, Cursor, and Any MCP Client"
-description: "Connect Claude Desktop, Claude Code, Cursor, and any streamable-HTTP MCP client to the full Vaults.fyi data and transaction surface — discovery, history, recommendations, position tracking, and onchain transaction building."
+description: "Connect Claude Desktop, Claude Code, Cursor, and any streamable-HTTP MCP client to the Vaults.fyi v2 vault data and transaction surface — discovery, near-real-time metrics, history, recommendations, position tracking, and onchain transaction building."
 sidebarTitle: "MCP Server"
 ---
 
-The Vaults.fyi MCP server connects MCP-compatible clients to the full Vaults.fyi data and transaction surface. Discovery, history, recommendations, position tracking, and transaction building are all callable as tools — your client decides which to use and how to chain them.
+The Vaults.fyi MCP server connects MCP-compatible clients to the Vaults.fyi v2 vault data and transaction surface. Discovery, near-real-time metrics, history, recommendations, position tracking, and transaction building are all callable as tools — your client decides which to use and how to chain them. Borrow markets (`/v2/borrow/*`), Beta (`/beta/*`, including Solana), and Alpha (`/alpha/*`) endpoints are REST-only.
 
-Hosted at `https://mcp.vaults.fyi/mcp` over streamable HTTP. 38 tools. Bearer-token auth. No server-side private keys: every transaction tool returns calldata for your client to sign.
+Hosted at `https://mcp.vaults.fyi/mcp` over streamable HTTP. 41 tools. Bearer-token auth. No server-side private keys: every transaction tool returns calldata for your client to sign.
 
 ## What people use it for
 
@@ -61,7 +61,7 @@ The installer creates or updates your local MCP config and adds the `vaults-fyi`
 
 Supported clients: Claude Desktop, Cursor, Claude Code, Windsurf, VS Code, Zed, Amazon Q, and GitHub Copilot CLI.
 
-Restart your client after installation. The 38 Vaults.fyi tools should appear in the client's MCP tools list.
+Restart your client after installation. The 41 Vaults.fyi tools should appear in the client's MCP tools list.
 
 <Info>
   Without `--api-key`, the installer prompts interactively. In CI and other non-interactive environments, pass `--api-key`.
@@ -95,7 +95,7 @@ Restart your client after installation. The 38 Vaults.fyi tools should appear in
     }
     ```
 
-    Restart Claude Desktop. The 38 Vaults.fyi tools will appear in the tools menu.
+    Restart Claude Desktop. The 41 Vaults.fyi tools will appear in the tools menu.
   </Tab>
   <Tab title="Claude Code">
     Add the server with one command:
@@ -124,7 +124,7 @@ Six capability surfaces, each backed by several tools:
 
 <CardGroup cols={2}>
   <Card title="Discover and filter" icon="compass" href="/concepts/vault-discovery">
-    Search across networks, protocols, assets, curators, and tags. Filter by TVL, APY, score, and active warnings in a single structured query.
+    Search across networks, protocols, assets, curators, and tags. Filter by TVL and APY in a single structured query, then inspect Reputation Scores and active warnings on returned vaults.
   </Card>
   <Card title="Evaluate risk" icon="shield-check" href="/methodology/reputation-score">
     Reputation Scores and inline flags (bad debt exposure, qualified-investor gates, depegs, recent incidents) ship with the data. No separate lookup.
@@ -145,26 +145,28 @@ Six capability surfaces, each backed by several tools:
 
 ## Tool inventory
 
-38 tools, grouped by purpose. Each returns structured JSON optimized for agent consumption.
+41 tools, grouped by purpose. Each returns structured JSON optimized for agent consumption.
 
 <AccordionGroup>
-  <Accordion title="Discovery and search (7)" icon="magnifying-glass">
+  <Accordion title="Discovery and search (8)" icon="magnifying-glass">
     | Tool | Purpose |
     |------|---------|
-    | `vaults_search` | Filtered search across vaults (TVL, APY, score, curator, tags, warnings) |
+    | `api_health` | API health and availability check |
+    | `vaults_search` | Filtered search across vaults (network, asset, protocol, TVL, APY, curator, tags) |
     | `vaults_list` | Paginated full vault list |
     | `networks` | Supported chains |
     | `protocols` | Supported protocols |
     | `assets` | Supported assets |
     | `curators` | Named curators (79+) |
-    | `tags` | Vault tags (e.g., `top-curator`, `lst`, `rwa`) |
+    | `tags` | Vault tags (e.g., `Liquid Staking`, `RWA`, `Basis Trading`) |
   </Accordion>
-  <Accordion title="Vault detail (3)" icon="circle-info">
+  <Accordion title="Vault detail (4)" icon="circle-info">
     | Tool | Purpose |
     |------|---------|
     | `vault_details` | Full vault metadata, including flags and Reputation Score |
     | `vault_apy` | Current APY (headline, base, rewards, composite) |
     | `vault_tvl` | Current TVL |
+    | `vault_realtime_metrics` | Near-real-time vault share price, total assets, total supply, and underlying asset price |
   </Accordion>
   <Accordion title="History and benchmarks (8)" icon="chart-line">
     | Tool | Purpose |
@@ -194,14 +196,15 @@ Six capability surfaces, each backed by several tools:
     | `user_events` | Deposit/withdraw/claim history |
     | `rewards` | Outstanding reward entitlements |
   </Accordion>
-  <Accordion title="Vault transactions (7)" icon="bolt">
+  <Accordion title="Vault transactions (8)" icon="bolt">
     | Tool | Purpose |
     |------|---------|
-    | `transaction_context` | Pre-flight context (allowance, balances, gas) |
+    | `transaction_context` | Pre-flight context (required steps, balances, deposit limits, pending requests) |
     | `build_vault_tx` | Deposit/withdraw calldata with decoded steps |
-    | `build_claim_rewards` | Claim calldata for a single vault |
+    | `build_claim_rewards` | Per-network wallet reward claim calldata (`claimIds`) |
     | `claim_all_rewards` | Multi-vault claim calldata |
     | `withdraw_all_positions` | Multi-vault withdraw calldata |
+    | `transaction_suffix` | Raw TVL attribution calldata suffix (no `0x` prefix) |
     | `submit_tx_hash` | Register a submitted hash for status tracking |
     | `get_transaction_status` | Status of a tracked transaction |
   </Accordion>
@@ -253,7 +256,7 @@ This keeps key custody with the client. Agents that integrate with [OpenWallet S
   <Card title="Keyless access via x402" icon="key" href="/ai-agents/x402">
     Pay-per-request access on Base, no API key required.
   </Card>
-  <Card title="LLM-optimized API reference" icon="book" href="https://api.vaults.fyi/llms.txt">
+  <Card title="LLM-optimized API reference" icon="book" href="https://docs.vaults.fyi/llms.txt">
     Full reference at `llms.txt` and `llms-full.txt`.
   </Card>
   <Card title="OpenAPI spec" icon="code" href="https://api.vaults.fyi/v2/documentation/json">
